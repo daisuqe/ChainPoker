@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chain Poker</title>
+<meta name="apple-mobile-web-app-title" content="Chain Poker">
+<style>
+/* テーマ：トランプ台のような暗い赤のカーペット。赤・金・黒・白でまとめる */
+:root{--bg:#4a0d13;--panel:#250608;--deep:#2e070b;--line:#a8842f;--text:#f7f0e2;--dim:#d4b08c;--gold:#e8c060;--sc:#ffd56a;--hi:#7c1620}
+*{box-sizing:border-box}
+/* 文字：Montserrat（SIL Open Font License）。基本は 700 Bold、タイトルだけ 900 Black */
+@font-face{font-family:Mont;src:url(montserrat-bold.woff2) format("woff2");font-weight:100 799;font-display:swap}
+/* 右上の × だけ少し細い Montserrat Medium（× の1文字だけのファイル） */
+@font-face{font-family:MontX;src:url(montserrat-x.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Mont;src:url(montserrat-black.woff2) format("woff2");font-weight:800 900;font-display:swap}
+html,body{margin:0;min-height:100%;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);background-attachment:fixed;color:var(--text);font-family:Mont,system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;font-weight:700;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#app{max-width:520px;margin:0 auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center}
+.stat{font-size:29px;color:var(--dim);display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
+.stat b{color:var(--sc);font-size:1.154em;margin-right:.6em}
+.stat i{font-style:normal;margin-right:.6em}
+#fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+/* 盤面と、その上に重ねる役の表示 */
+#stage{position:relative}
+#hb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:8px}
+.band{position:relative;width:100%;text-align:center;padding:12px 0 14px;opacity:0;animation:bandIn .22s ease-out forwards}
+.band.out{animation:bandOut .35s ease-in forwards}
+@keyframes bandIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes bandOut{from{opacity:1}to{opacity:0;transform:translateY(-12px)}}
+.band .nm{font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap}
+.band .pv{font-weight:900;color:var(--gold);text-shadow:0 2px 0 #000;margin-top:2px;display:inline-block}
+.band .pv.pop{animation:pvPop .32s ease-out}
+@keyframes pvPop{40%{transform:scale(1.22)}100%{transform:scale(1)}}
+.band.t0 .nm{font-size:min(24px,6vw);color:#eadccb}.band.t0 .pv{font-size:min(20px,5vw)}
+.band.t1 .nm{font-size:min(30px,7vw)}.band.t1 .pv{font-size:min(26px,6vw)}
+.band.t2,.band.t3,.band.t4{background:linear-gradient(90deg,transparent,rgba(24,3,6,.78) 18%,rgba(24,3,6,.78) 82%,transparent)}
+.band.t2::before,.band.t2::after,.band.t3::before,.band.t3::after,.band.t4::before,.band.t4::after{content:"";position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.band::before{top:0}.band::after{bottom:0}
+.band.t2 .nm{font-size:min(36px,8.5vw)}.band.t2 .pv{font-size:min(32px,7.5vw)}
+.band.t3 .nm{font-size:min(44px,10vw);color:var(--gold);text-shadow:0 2px 0 #000,0 0 18px rgba(255,200,90,.55)}.band.t3 .pv{font-size:min(38px,9vw);color:#fff}
+.band.t4 .nm{font-size:min(52px,11.5vw);color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 24px rgba(255,205,100,.8)}.band.t4 .pv{font-size:min(44px,10vw);color:#fff;text-shadow:0 2px 0 #000,0 0 14px rgba(255,205,100,.7)}
+/* いちばん上の役：後ろでゆっくり回る光の筋 */
+.rays{position:absolute;left:50%;top:50%;width:170%;aspect-ratio:1/1;transform:translate(-50%,-50%);pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,214,120,.16) 0 8deg,transparent 8deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 0,#000 18%,transparent 62%);
+  animation:rays 6s linear infinite,raysIn .5s ease-out}
+@keyframes rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes raysIn{from{opacity:0}}
+/* 終わりの集計 */
+.tally{max-height:38vh;overflow:auto;margin:4px 0 8px;scrollbar-width:none}
+.tally::-webkit-scrollbar{display:none}
+.tr{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:center;padding:3px 4px;font-size:16px;color:var(--dim);animation:trIn .18s ease-out}
+.tr b{color:var(--gold)}.tr .cd{color:var(--gold)}
+.tr.bonus{color:#fff;border-top:1px solid rgba(232,192,96,.35);margin-top:4px;padding-top:7px}
+.tr.left{color:#c99}
+@keyframes trIn{from{opacity:0;transform:translateX(-10px)}}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--line);padding:10px 4px 4px;font-size:18px;color:var(--dim)}
+.total b{font-size:34px;font-weight:900;color:var(--gold);text-shadow:0 0 14px rgba(255,200,90,.35)}
+.total b.pop{animation:pvPop .4s ease-out}
+.after{opacity:0;transition:opacity .3s;pointer-events:none}.after.on{opacity:1;pointer-events:auto}
+#cv{width:100%;aspect-ratio:1/1;touch-action:none;border-radius:8px;background:var(--deep);box-shadow:0 0 0 2px var(--line),0 6px 18px rgba(0,0,0,.45);display:block}
+#info{min-height:40px;font-size:20px;text-align:center;color:var(--dim);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px}
+#info b{color:var(--text)}
+#info .pt{color:var(--gold)}
+#box.menu{max-width:300px}
+#menuBtn{color:var(--dim);font-family:MontX,Mont,sans-serif;font-weight:500;font-size:68px;line-height:1;width:69px;height:64px;padding:0;display:flex;align-items:center;justify-content:center;margin-left:8px;flex:none}
+/* 役の点数一覧（2列） */
+/* 下の段：左＝役の点数一覧、右＝作った役のログ */
+#bottom{display:grid;grid-template-columns:1fr auto;gap:min(18px,2.5vw)}
+#pt{font-size:min(18px,4vw);padding-left:min(4px,1vw);width:max-content;justify-self:center}
+#pt div{display:flex;justify-content:space-between;gap:min(29px,4vw);padding:1px min(10px,1.5vw);border-radius:4px;color:var(--dim);white-space:nowrap;line-height:1.3}
+#pt div b{color:var(--gold)}
+@media (max-width:480px){#pt div{gap:2vw}}
+#pt div.now{background:var(--hi);color:#fff}
+/* 幅は中身（役名＋カード5枚）ぴったり */
+#logCol{display:flex;flex-direction:column;width:calc(5*min(28px,4.8vw) + 4*6px + min(18px,4.4vw)*1.6 + 6px + min(12px,2vw) + 22px + 4px)}
+#logCol .lh{font-size:min(15px,3.6vw);letter-spacing:.15em;color:var(--gold);margin:0 0 4px 2px}
+#logWrap{position:relative;flex:1;min-height:0;background:var(--deep);border:1px solid rgba(232,192,96,.35);border-radius:6px}
+#log{position:absolute;inset:0;overflow-y:auto;padding:4px 22px 4px min(12px,2vw);touch-action:pan-y;cursor:grab;scrollbar-width:none}
+#log::-webkit-scrollbar{display:none}
+/* 自作のスクロールバー（金） */
+#sb{position:absolute;right:4px;top:5px;bottom:5px;width:10px;border-radius:5px;background:rgba(232,192,96,.15);display:none}
+#sb i{position:absolute;left:0;right:0;border-radius:5px;background:var(--gold);cursor:pointer}
+#sb.on{display:block}
+#log .e{display:flex;align-items:center;gap:6px;padding:2px 0}
+#log .e>b{width:1.6em;font-size:min(18px,4.4vw);color:var(--gold)}
+#log .mc{width:min(28px,4.8vw);height:min(38px,6.8vw);background:#faf7f0;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(14px,2.9vw);line-height:1;color:#16110f;flex:none}
+#log .mc.r{color:#c8202c}#log .mc.j{color:#16110f}
+#log .mc img{width:62%;margin-top:1px}
+button{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{background:var(--hi)}
+/* SE OFF のときは文字を暗く */
+button.seBtn.off{color:rgba(247,240,226,.35)}
+#ov{position:fixed;inset:0;background:rgba(20,3,5,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#ov.on{display:flex}
+#box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+#box h2{margin:0 0 12px;font-size:20px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.choice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;margin:8px 0;padding:10px 12px;font-size:17px;font-weight:bold}
+.choice.c{justify-content:center}
+.row{display:block;margin:6px 0;font-size:15px;line-height:1.9}
+.row .ok{color:#7fe08a;font-weight:bold}
+.row .ng{color:#ff7a7a;font-weight:bold}
+.hh{font-weight:bold;color:var(--gold);margin:14px 0 2px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:17px;margin:6px 0 4px}
+.grid div{display:flex;align-items:center;gap:6px}
+.grid b{font-size:18px;color:var(--sc)}
+.grid .full{grid-column:1/3}
+table.hands{width:100%;border-collapse:collapse;font-size:17px}
+table.hands td{padding:5px 4px}
+table.hands td:nth-child(2),table.hands td:nth-child(3){text-align:right}
+table.hands td:nth-child(2){color:var(--gold)}
+table.hands tr.got td:nth-child(3){color:var(--sc)}
+table.hands tr.hd td{font-size:13px;color:var(--dim)}
+#box.help,#box .jp{font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+#box.help .hhead{position:sticky;top:-18px;z-index:1;background:var(--panel);margin:-18px -18px 6px;padding:14px 12px 10px 18px;justify-content:space-between}
+#box.help table.hands{font-family:Mont,system-ui,sans-serif;font-weight:700}
+.xbtn{font-size:24px;line-height:1;padding:4px 12px}
+#box .jp{font-size:16px;line-height:1.8;margin:4px 0 12px;text-align:center}
+.newrank{color:var(--gold);font-size:22px;text-align:center;margin:0 0 10px}
+#title{position:fixed;inset:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;overflow:auto}
+#title.off{display:none}
+#title h1{font-weight:900;font-size:min(96px,17vw);line-height:1.05;margin:0;letter-spacing:.08em;color:var(--gold);text-shadow:0 4px 0 #1a0305;text-align:center}
+#rankWrap{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#rankWrap h2{margin:0 0 6px;font-size:18px;text-align:center;letter-spacing:.15em;color:var(--dim);font-weight:normal}
+#rank{width:100%;border-collapse:collapse;font-size:20px}
+#rank td{padding:6px 4px;text-align:right}
+#rank td:first-child{text-align:center;color:var(--dim);width:2em}
+#rank td.cl{color:var(--gold);text-align:center}
+#rank tr.hd td{font-size:13px;color:var(--dim);padding-bottom:2px}
+#rank tr:nth-child(2) td:first-child{color:var(--gold)}
+#rank tr.hi td{color:var(--gold)}
+.tbtns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:260px}
+.tbtns button{font-size:22px;padding:12px}
+.tbtns .sub{display:flex;gap:10px}
+.tbtns .sub button{flex:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="stat">SCORE <b id="score">0</b>HAND <b id="hand">0</b>DECK <b id="deck">0</b></div><button id="menuBtn" aria-label="メニュー">×</button>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas><div id="hb"></div></div>
+  <div id="info"></div>
+  <div id="bottom"><div id="pt"></div><div id="logCol"><div class="lh">PLAYED</div><div id="logWrap"><div id="log"></div><div id="sb"><i></i></div></div></div></div>
+</div>
+<canvas id="fx"></canvas>
+<div id="title">
+  <h1>CHAIN<br>POKER</h1>
+  <div id="rankWrap"><h2>RANKING</h2><table id="rank"></table></div>
+  <div class="tbtns">
+    <button id="tContinue">CONTINUE</button>
+    <button id="tStart">START</button>
+    <div class="sub"><button id="tHelp">?</button><button class="seBtn">SE ON</button></div>
+  </div>
+</div>
+<div id="ov"><div id="box"></div></div>
+<script>
+(()=>{
+const N=4,LEN=5,TOTAL_HANDS=11,CLEAR_BONUS=1000;
+const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const SAVE='chainpoker_save_v1',RANK='chainpoker_rank_v1';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* 役：名前と得点（大きい役ほど高い） */
+const HANDS=[['HIGH CARD',10],['ONE PAIR',30],['TWO PAIR',80],['THREE CARD',150],['STRAIGHT',250],['FLUSH',400],
+  ['FULL HOUSE',600],['FOUR CARD',1000],['STRAIGHT FLUSH',2000],['ROYAL FLUSH',3000],['FIVE CARD',5000]];
+/* 一覧用の短い名前 */
+/* ログ用の2文字 */
+const CODE=['--','1P','2P','3C','ST','FL','FH','4C','SF','RO','5C'];
+const SHORT=['HIGH CARD','1 PAIR','2 PAIR','3 CARD','STRAIGHT','FLUSH','FULL HOUSE','4 CARD','ST. FLUSH','ROYAL FL.','5 CARD'];
+
+let S,path=[],dragging=false,busy=false,floats=[],shake=0,uid=1,preHand=null;
+
+/* ---------- sound（DIGRI と同じ仕組み・同じ音） ---------- */
+const MUTE='chainpoker_mute_v1';
+let MASTER=null,lastCT=-1,lastWall=0,audioStale=false,AC=null,muted=ls.get(MUTE)==='1';
+function ac(){
+  if(!AC){
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}
+    MASTER=AC.createGain();MASTER.gain.value=.8;
+    const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.15;
+    MASTER.connect(comp);comp.connect(AC.destination);
+    lastCT=-1;lastWall=0;audioStale=false;
+  }
+  if(AC.state!=='running'){try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+  return AC;
+}
+let unlocked=false;
+function audioUnlock(){if(muted&&unlocked)return;const a=ac();if(!a||unlocked)return;
+  try{const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0);unlocked=true}catch(e){}}
+/* iPhone の消音スイッチ対策：聞こえない音を <audio> でずっと流し、ページを「再生中」に保つ */
+let keepEl=null;
+function silentWavURL(){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,(i&1)?1:-1,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function keepAlive(){if(muted||document.hidden)return;
+  if(!keepEl){keepEl=document.createElement('audio');keepEl.src=silentWavURL();keepEl.loop=true;keepEl.preload='auto';
+    keepEl.setAttribute('playsinline','');keepEl.setAttribute('x-webkit-airplay','deny')}
+  if(keepEl.paused){const r=keepEl.play();if(r&&r.catch)r.catch(()=>{})}}
+function keepStop(){if(keepEl&&!keepEl.paused)keepEl.pause()}
+function audioReset(){
+  try{if(AC){AC.close()}}catch(e){}AC=null;MASTER=null;unlocked=false;
+  if(keepEl){try{keepEl.pause()}catch(e){}keepEl=null}
+  audioUnlock();keepAlive();
+}
+for(const ev of ['pointerdown','pointerup','touchstart','touchend','click','keydown'])window.addEventListener(ev,()=>{if(AC&&(AC.state!=='running'||audioStale))audioReset();else{audioUnlock();keepAlive()}},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepStop();else if(AC)ac()});
+window.addEventListener('pageshow',()=>{if(AC)ac()});
+function tone(f,dur,type='square',vol=.12,when=0,to=0){
+  if(muted)return;const a=ac();if(!a||a.state!=='running'||audioStale)return;const t=a.currentTime+when;
+  const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.setValueAtTime(f,t);
+  if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(vol*.7,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+dur+.03);
+}
+const SCALE=[0,2,4,7,9,12,14,16,19,21,24,26,28,31,33,36];
+const SE={
+  link(n){const f=392*Math.pow(2,SCALE[Math.min(n-1,SCALE.length-1)]/12);tone(f,.09,'square',.07);tone(f*2,.05,'sine',.04)},
+  unlink(){tone(300,.07,'square',.05,0,200)},
+  cancel(){tone(220,.12,'triangle',.12,0,110)},
+  hit(){tone(1700,.05,'square',.06,0,500);tone(300,.08,'square',.06,.02,120)},
+  zip(d){tone(500,Math.max(.08,d),'square',.05,0,2400)},
+  touch(i){tone(988*Math.pow(2,Math.min(i,12)/12),.045,'square',.04)},
+  charge(){tone(180,.5,'square',.06,0,1400);tone(360,.5,'square',.03,0,2800)},
+  explode(){tone(160,.45,'square',.195,0,40);tone(90,.5,'square',.143,.02,30);tone(1200,.12,'square',.087,0,300);tone(800,.2,'square',.073,.05,150)},
+  warn(){tone(880,.1,'square',.06);tone(660,.14,'square',.06,.14)},
+  arrive(){tone(784,.15,'square',.07);tone(1047,.3,'square',.07,.12)},
+  shield(){tone(880,.18,'square',.1);tone(1320,.22,'square',.06,.04)},
+  coin(){tone(988,.07,'square',.07);tone(1319,.28,'square',.07,.07)},
+  levelup(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.09,i*.08));tone(1568,.4,'triangle',.08,.42)},
+  shop(){[0,.12].forEach(w=>{tone(988,.07,'square',.06,w);tone(1319,.2,'square',.06,w+.06)});tone(1760,.3,'sine',.06,.28)},
+  pick(){tone(660,.06,'square',.08);tone(990,.12,'square',.08,.06)},
+  shuffle(){tone(300,.25,'square',.07,0,1200);tone(1200,.25,'square',.05,.12,300)},
+  gameover(){[392,330,262,196].forEach((f,i)=>tone(f,.32,'triangle',.16,i*.24));tone(98,.9,'sawtooth',.08,.96,60)},
+  click(){tone(900,.035,'square',.05)},
+  start(){[392,523,659,784].forEach((f,i)=>tone(f,.12,'square',.08,i*.07))},
+};
+/* 役の大きさで音を変える */
+/* 役の大きさ：0 地味（HIGH/1P）… 4 いちばん派手（ROYAL/5 CARD） */
+const tierOf=h=>h<=1?0:h<=3?1:h<=6?2:h<=8?3:4;
+function handSE(h){
+  const t=tierOf(h);
+  if(h===0)tone(523,.07,'square',.035);
+  else if(h===1){tone(523,.06,'square',.04);tone(659,.1,'square',.04,.06)}
+  else if(t===1){SE.coin();if(h===3)tone(1568,.18,'square',.035,.16)}
+  else if(t===2){SE.shop();if(h===6)[784,988,1175].forEach((f,i)=>tone(f,.12,'square',.04,.36+i*.06))}
+  else if(t===3){SE.levelup();[1047,1319,1568].forEach(f=>tone(f,.7,'square',.03,.56))}
+  else{ // ファンファーレ：上がっていく音のあと、和音を長く鳴らす
+    [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.14,'square',.07,i*.09));
+    [1047,1319,1568,2093].forEach((f,i)=>tone(f,1.1,'square',.028,.66+i*.02));tone(262,1.1,'square',.05,.66)}
+}
+/* 点数を数え上げるときのカチカチ（だんだん高く） */
+function tick(i){tone(1100*Math.pow(2,Math.min(i,24)/48),.025,'square',.022)}
+function setMute(m){muted=m;if(m)keepStop();ls.set(MUTE,m?'1':'0');document.querySelectorAll('.seBtn').forEach(b=>{b.textContent=m?'SE OFF':'SE ON';b.classList.toggle('off',m)})}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('seBtn')){setMute(!muted);if(!muted)SE.click();return}
+  if(b.id!=='tStart')SE.click()});
+
+/* ---------- カード ---------- */
+// 普通のカード {r:1..13, s:0..3}（0♠ 1♥ 2♦ 3♣）、ジョーカー {j:1}
+function makeDeck(){
+  const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});
+  for(let i=0;i<3;i++)d.push({j:1});
+  for(let i=d.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[d[i],d[k]]=[d[k],d[i]]}
+  return d;
+}
+const RANKTXT=r=>({1:'A',11:'J',12:'Q',13:'K'})[r]||String(r);
+const tile=(x,y)=>S.board[x]&&S.board[x][y];
+
+/* ---------- 役の判定 ---------- */
+// 0 HIGH CARD … 10 FIVE CARD
+function rankHand(cs){
+  const cnt={},su=new Set();for(const c of cs){cnt[c.r]=(cnt[c.r]||0)+1;su.add(c.s)}
+  const v=Object.values(cnt).sort((a,b)=>b-a),ks=Object.keys(cnt).map(Number).sort((a,b)=>a-b);
+  const flush=su.size===1,royal=ks.length===5&&ks.join()==='1,10,11,12,13';
+  const straight=ks.length===5&&(ks[4]-ks[0]===4||royal);
+  if(v[0]===5)return 10;
+  if(straight&&flush)return royal?9:8;
+  if(v[0]===4)return 7;
+  if(v[0]===3&&v[1]===2)return 6;
+  if(flush)return 5;
+  if(straight)return 4;
+  if(v[0]===3)return 3;
+  if(v[0]===2&&v[1]===2)return 2;
+  if(v[0]===2)return 1;
+  return 0;
+}
+// ジョーカーはいちばん強くなるカードに化ける
+const ALL52=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)ALL52.push({r,s});
+function bestHand(cards){
+  const fixed=cards.filter(c=>!c.j),nj=cards.length-fixed.length;
+  if(!nj)return rankHand(fixed);
+  let best=0;
+  const rec=(start,arr)=>{
+    if(best===10)return;
+    if(arr.length===nj){const h=rankHand(fixed.concat(arr));if(h>best)best=h;return}
+    for(let i=start;i<52;i++){arr.push(ALL52[i]);rec(i,arr);arr.pop();if(best===10)return}
+  };
+  rec(0,[]);return best;
+}
+
+/* ---------- ゲーム ---------- */
+function newGame(){
+  S={score:0,deck:makeDeck(),board:[],hands:[],log:[]};
+  for(let x=0;x<N;x++){S.board[x]=[];for(let y=0;y<N;y++){const c=S.deck.pop();c.id=uid++;c.dy=-(N-y)-2-Math.random();S.board[x][y]=c}}
+  path=[];closeModal();save();hud();idleInfo();
+}
+/* つなげる5枚の道が残っているか */
+function hasMove(){
+  const used=new Set();
+  const dfs=(x,y,d)=>{
+    if(d===LEN)return true;
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const u=x+dx,v=y+dy;
+      if(u<0||v<0||u>=N||v>=N||used.has(u*N+v)||!tile(u,v))continue;
+      used.add(u*N+v);if(dfs(u,v,d+1))return true;used.delete(u*N+v)}
+    return false;
+  };
+  for(let x=0;x<N;x++)for(let y=0;y<N;y++){if(!tile(x,y))continue;used.clear();used.add(x*N+y);if(dfs(x,y,1))return true}
+  return false;
+}
+function cardsLeft(){let n=0;for(let x=0;x<N;x++)for(let y=0;y<N;y++)if(tile(x,y))n++;return n}
+
+/* ---------- layout ---------- */
+let W=0,cs=0,dpr=1,FW=0,FH=0;
+const fxc=document.getElementById('fx'),fctx=fxc.getContext('2d');
+const parts=[],slashes=[],impacts=[];
+let phase=null,waiter=null;
+function waitThen(t,fn){waiter={t,fn}}
+function cellScreen(x,y){const r=cv.getBoundingClientRect();return {x:r.left+(x+.5)*cs,y:r.top+(y+.5)*cs}}
+function resize(){
+  const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  W=r.width;cv.width=W*dpr;cv.height=W*dpr;cs=W/N;
+  FW=innerWidth;FH=innerHeight;fxc.width=FW*dpr;fxc.height=FH*dpr;
+}
+window.addEventListener('resize',resize);
+
+/* ---------- input ---------- */
+function cellAt(e,strict){
+  const r=cv.getBoundingClientRect();const px=e.clientX-r.left,py=e.clientY-r.top;
+  const x=Math.floor(px/cs),y=Math.floor(py/cs);
+  if(x<0||y<0||x>=N||y>=N)return null;
+  if(strict){const cx=(x+.5)*cs,cy=(y+.5)*cs;if(Math.hypot(px-cx,py-cy)>cs*.42)return null}
+  return {x,y};
+}
+cv.addEventListener('pointerdown',e=>{
+  if(AC&&AC.state!=='running')audioReset();
+  if(busy||modalOpen()||!S)return;
+  const c=cellAt(e,false);if(!c||!tile(c.x,c.y))return;
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}dragging=true;path=[c];preview();SE.link(1);
+});
+cv.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  {const r=cv.getBoundingClientRect();if(e.clientX<r.left-cs||e.clientX>r.right+cs||e.clientY<r.top-cs||e.clientY>r.bottom+cs){
+    dragging=false;path=[];idleInfo();SE.cancel();try{cv.releasePointerCapture(e.pointerId)}catch(_){}return}}
+  const c=cellAt(e,true);if(!c)return;
+  const last=path[path.length-1];
+  if(c.x===last.x&&c.y===last.y)return;
+  if(path.length>1){const pv=path[path.length-2];if(pv.x===c.x&&pv.y===c.y){path.pop();preview();SE.unlink();return}}
+  if(path.length>=LEN)return;
+  if(Math.abs(c.x-last.x)>1||Math.abs(c.y-last.y)>1)return;
+  if(path.some(p=>p.x===c.x&&p.y===c.y))return;
+  if(!tile(c.x,c.y))return;
+  path.push(c);preview();SE.link(path.length);
+});
+function endDrag(){
+  if(!dragging)return;dragging=false;
+  if(path.length===LEN)resolve();else{path=[];idleInfo();SE.cancel()}
+}
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',()=>{dragging=false;path=[];idleInfo()});
+
+function preview(){
+  if(!path.length){idleInfo();return}
+  if(path.length<LEN){preHand=null;setInfo(`<span>×<b>${path.length}</b> / ${LEN}</span>`);ptNow();return}
+  preHand=bestHand(path.map(c=>tile(c.x,c.y)));
+  setInfo(`<b>${HANDS[preHand][0]}</b><span class="pt">+${HANDS[preHand][1]}</span>`);ptNow();
+}
+function setInfo(h){$('info').innerHTML=h}
+function idleInfo(){preHand=null;setInfo('');ptNow()}
+function ptRender(){let h='';for(let i=HANDS.length-1;i>=0;i--)h+=`<div data-h="${i}"><span>${SHORT[i]}</span><b>${HANDS[i][1]}</b></div>`;$('pt').innerHTML=h}
+/* 作った役のログ（新しいものが上）。カードは数字順に並べる */
+const suitImg={};function suitURL(s){const col=(s===1||s===2)?RED:BLACK;if(suitImg[s])return suitImg[s];
+  const c=document.createElement('canvas');c.width=c.height=48;const old=ctx;ctx=c.getContext('2d');drawSuit(s,24,24,46,col);ctx=old;return suitImg[s]=c.toDataURL()}
+function miniCard(c){if(c.j)return '<div class="mc j">JK</div>';const r=c.s===1||c.s===2;
+  return `<div class="mc${r?' r':''}">${RANKTXT(c.r)}<img src="${suitURL(c.s)}" alt=""></div>`}
+function logRender(){const L=(S&&S.log)||[];
+  $('log').innerHTML=L.slice().reverse().map(e=>`<div class="e"><b>${CODE[e.h]}</b>${e.cards.slice().sort((a,b)=>(a.j?99:a.r)-(b.j?99:b.r)||(a.s||0)-(b.s||0)).map(miniCard).join('')}</div>`).join('');$('log').scrollTop=0;if(window.sbUpdate)sbUpdate()}
+/* マウスでもドラッグでスクロールできるように */
+{let dy=null,st=0;const lg=$('log');
+  lg.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;dy=e.clientY;st=lg.scrollTop;try{lg.setPointerCapture(e.pointerId)}catch(_){}});
+  lg.addEventListener('pointermove',e=>{if(dy!==null)lg.scrollTop=st-(e.clientY-dy)});
+  const up=()=>{dy=null};lg.addEventListener('pointerup',up);lg.addEventListener('pointercancel',up);
+  /* 自作スクロールバー：つまみの位置と長さを合わせる。つまみはドラッグできる */
+  const sb=$('sb'),th=sb.firstChild;
+  window.sbUpdate=()=>{const H=lg.clientHeight,T=lg.scrollHeight;sb.classList.toggle('on',T>H+1);if(T<=H+1)return;
+    const tr=sb.clientHeight,h=Math.max(18,tr*H/T);th.style.height=h+'px';th.style.top=(tr-h)*lg.scrollTop/(T-H)+'px'};
+  lg.addEventListener('scroll',sbUpdate);window.addEventListener('resize',sbUpdate);
+  let ty=null,ts=0;th.addEventListener('pointerdown',e=>{ty=e.clientY;ts=lg.scrollTop;try{th.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  th.addEventListener('pointermove',e=>{if(ty===null)return;const H=lg.clientHeight,T=lg.scrollHeight,tr=sb.clientHeight,h=th.offsetHeight;lg.scrollTop=ts+(e.clientY-ty)*(T-H)/Math.max(1,tr-h)});
+  const tu=()=>{ty=null};th.addEventListener('pointerup',tu);th.addEventListener('pointercancel',tu)}
+function ptNow(){$('pt').querySelectorAll('div').forEach(d=>d.classList.toggle('now',+d.dataset.h===preHand))}
+
+/* ---------- 役を作る ---------- */
+function addFloat(x,y,text,color,big,life=1.4){floats.push({x,y,text,color,big,life})}
+function spark(c,big){const sc=cellScreen(c.x,c.y);impacts.push({x:sc.x,y:sc.y,age:0,big});
+  for(let i=0;i<(big?14:6);i++){const a=Math.random()*Math.PI*2,sp=cs*(big?3+Math.random()*4:1.5+Math.random()*2);
+    parts.push({x:sc.x,y:sc.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-cs,s:cs*(big?.06+Math.random()*.06:.04+Math.random()*.03),c:i%2?'#fff6c8':'#ffd23a',life:0,max:.3+Math.random()*.3,r:0,vr:(Math.random()-.5)*20})}}
+/* カードがはじける（役が大きいほど派手） */
+function cardBurst(c,card,h){
+  const sc=cellScreen(c.x,c.y),red=!card.j&&(card.s===1||card.s===2);
+  const cols=['#faf7f0','#fff6c8',card.j?'#e8c060':red?'#c8202c':'#16110f','#ffd23a'];
+  const t=tierOf(h),B=[.6,.85,1.1,1.3,1.5][t],n=[7,14,24,32,40][t];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=cs*(2+Math.random()*4.5)*B*.8;
+    parts.push({x:sc.x+(Math.random()-.5)*cs*.4,y:sc.y+(Math.random()-.5)*cs*.4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-cs*2.2,s:cs*(.06+Math.random()*.09),c:cols[i%cols.length],life:0,max:.55+Math.random()*.4,r:Math.random()*6,vr:(Math.random()-.5)*14})}
+  impacts.push({x:sc.x,y:sc.y,age:0,big:t>=1,boom:t>=2});
+}
+const CHARGE=.35;
+/* 役の名前と点数を盤面の上に出し、点数を数え上げる */
+let hbTimer=null;
+function countUp(el,from,to,dur,onTick,done){
+  const t0=performance.now();let last=-1;
+  const step=now=>{const k=Math.min(1,(now-t0)/1000/Math.max(.001,dur)),v=Math.round(from+(to-from)*(1-Math.pow(1-k,2)));
+    el.textContent=v;const n=Math.floor((now-t0)/55);if(n!==last&&k<1){last=n;onTick&&onTick(n)}
+    if(k<1)requestAnimationFrame(step);else{el.textContent=to;done&&done()}};
+  requestAnimationFrame(step);
+}
+function showBanner(h,pts,before){
+  const t=tierOf(h),D=[.25,.45,.7,1,1.4][t],HOLD=[.35,.5,.7,.9,1.3][t];
+  clearTimeout(hbTimer);
+  $('hb').innerHTML=(t===4?'<div class="rays"></div>':'')+`<div class="band t${t}"><div class="nm">${HANDS[h][0]}</div><div class="pv">+<span>0</span></div></div>`;
+  const band=$('hb').querySelector('.band'),pv=band.querySelector('.pv'),num=pv.querySelector('span');
+  hbTimer=setTimeout(()=>{
+    countUp(num,0,pts,D,t?tick:null,()=>{pv.classList.add('pop');if(t>=1)tone(1760,.12,'square',.04)});
+    countUp($('score'),before,before+pts,D);
+    hbTimer=setTimeout(()=>{band.classList.add('out');const r=$('hb').querySelector('.rays');if(r){r.style.transition='opacity .4s';r.style.opacity=0}
+      hbTimer=setTimeout(()=>{$('hb').innerHTML=''},400)},(D+HOLD)*1000);
+  },200);
+}
+/* 大きい役：画面全体に紙吹雪（金・白・赤） */
+function confetti(n){
+  const r=cv.getBoundingClientRect(),cols=['#e8c060','#ffe9a8','#fff6e6','#c8202c','#e8c060'];
+  for(let i=0;i<n;i++)parts.push({x:r.left+Math.random()*r.width,y:r.top-cs*(.2+Math.random()*1.6),vx:(Math.random()-.5)*cs*.8,vy:cs*(.3+Math.random()*.8),
+    s:cs*(.07+Math.random()*.05),hr:.45,c:cols[i%cols.length],life:0,max:2.2+Math.random()*1.2,r:Math.random()*6,vr:(Math.random()-.5)*9,g:1.1,drag:.6,fl:4+Math.random()*4})
+}
+let glowA=0;
+function resolve(){
+  const pth=path.slice(),cards=pth.map(c=>tile(c.x,c.y)),h=bestHand(cards),pts=HANDS[h][1];
+  path=[];phase='hand';
+  const seg=.05;
+  const evs=pth.map((c,i)=>()=>{const t=tile(c.x,c.y);if(t)t.glow=true;spark(c,false);SE.touch(i)});
+  const fin=()=>{
+    const t=tierOf(h),before=S.score;
+    pth.forEach((c,i)=>{cardBurst(c,cards[i],h);S.board[c.x][c.y]=null});
+    S.score+=pts;S.hands.push(h);S.log.push({h,cards:cards.map(strip)});logRender();
+    showBanner(h,pts,before);
+    shake=[0,0,.15,.3,.45][t];
+    if(t>=3){glowA=t===4?.38:.24;confetti(t===4?110:60);if(t===4)setTimeout(()=>confetti(80),450)}
+    handSE(h);
+    refill();hud();$('score').textContent=before;   // 点数は数え上げで増やす
+    waitThen(t>=3?.9:.35,finishTurn);
+  };
+  slashes.push({pts:pth.map(c=>cellScreen(c.x,c.y)),evs,fin,seg,age:0,next:0,charge:0,quiet:tierOf(h)<2});
+  if(tierOf(h)>=1)SE.zip((pth.length-1)*seg);
+  idleInfo();
+}
+/* 下に詰めて、空いた所を山札から補充（山札が尽きたら穴のまま） */
+function refill(){
+  for(let x=0;x<N;x++){
+    const col=[];for(let y=N-1;y>=0;y--){const t=S.board[x][y];if(t)col.push({t,oy:y})}
+    for(let y=0;y<N;y++)S.board[x][y]=null;
+    let y=N-1;for(const c of col){c.t.dy=(c.t.dy||0)+(c.oy-y);S.board[x][y]=c.t;y--}
+    const miss=y+1;
+    for(;y>=0;y--){if(!S.deck.length)break;const t=S.deck.pop();t.id=uid++;t.dy=-miss-0.3;t.wait=.15;S.board[x][y]=t}
+  }
+}
+function finishTurn(){
+  phase=null;
+  for(let x=0;x<N;x++)for(let y=0;y<N;y++){const t=tile(x,y);if(t){delete t.glow}}
+  hud();
+  if(!hasMove()){endGame();return}
+  save();
+}
+function endGame(){
+  phase='end';ls.del(SAVE);
+  const left=cardsLeft()+S.deck.length,clear=left===0;
+  if(clear){S.score+=CLEAR_BONUS;addFloat(1.5,1.5,'ALL CLEAR','#ffd24a',true,2.4);setTimeout(SE.arrive,300)}
+  else{addFloat(1.5,1.5,'NO CHAIN','#ff7a7a',true,2.4);setTimeout(SE.gameover,300)}
+  hud();
+  const rk=addRank({score:S.score,hands:S.hands.length,clear});
+  setTimeout(()=>{phase=null;showResult(clear,left,rk)},clear?2000:2200);
+}
+/* 終わりの集計：作った役を1行ずつ足していき、最後に合計を出す。押すと早送り */
+function showResult(clear,left,rk){
+  openModal(`<h2>${clear?'ALL CLEAR':'GAME OVER'}</h2><div class="tally" id="tal"></div>
+<div class="total"><span>TOTAL</span><b id="tot">0</b></div>
+<div class="after" id="aft">${rk>=0?`<div class="newrank">RANK ${rk+1}</div>`:''}<div class="grid"><div>BEST <b>${bestScore()}</b></div><div>HAND <b>${S.hands.length}</b>/${TOTAL_HANDS}</div></div>
+<button class="choice c" id="again">RETRY</button><button class="choice c" id="toTitle">TITLE</button></div>`);
+  let fast=false;$('box').addEventListener('pointerdown',()=>{fast=true},{once:true});
+  const wait=ms=>new Promise(r=>setTimeout(r,fast?0:ms));
+  const tal=$('tal'),tot=$('tot');let sum=0;
+  const add=(html,cls,v,i)=>{const d=document.createElement('div');d.className='tr '+(cls||'');d.innerHTML=html;tal.appendChild(d);tal.scrollTop=tal.scrollHeight;
+    if(!fast)tick(i*2);if(v){const from=sum;sum+=v;if(fast)tot.textContent=sum;else countUp(tot,from,sum,.12)}};
+  (async()=>{
+    await wait(250);
+    for(let i=0;i<S.log.length;i++){const h=S.log[i].h;add(`<span class="cd">${CODE[h]}</span><span>${SHORT[h]}</span><b>+${HANDS[h][1]}</b>`,'',HANDS[h][1],i);
+      if(tierOf(h)>=3&&!fast)tone(1568,.15,'square',.035);await wait(tierOf(h)>=3?260:150)}
+    if(clear){await wait(200);add(`<span class="cd">★</span><span>CLEAR BONUS</span><b>+${CLEAR_BONUS}</b>`,'bonus',CLEAR_BONUS,12);if(!fast)SE.coin();await wait(300)}
+    else{await wait(150);add(`<span class="cd"></span><span>LEFT ${left} CARDS</span><b></b>`,'left',0,0);await wait(200)}
+    await new Promise(r=>setTimeout(r,140));
+    tot.textContent=S.score;tot.classList.add('pop');
+    if(clear)SE.levelup();else tone(784,.2,'square',.06);
+    await wait(250);$('aft').classList.add('on');
+    $('again').onclick=()=>{audioReset();SE.start();newGame()};
+    $('toTitle').onclick=()=>{closeModal();S=null;showTitle(rk)};
+  })();
+}
+
+/* ---------- modal ---------- */
+function modalOpen(){return $('ov').classList.contains('on')}
+function openModal(html,cls=''){$('box').className=cls;$('box').innerHTML=html;$('ov').classList.add('on')}
+function closeModal(){$('ov').classList.remove('on')}
+function handsTable(withCount){
+  let rows=`<tr class="hd"><td></td><td>POINT</td><td>${withCount?'×':''}</td></tr>`;
+  for(let i=HANDS.length-1;i>=0;i--){const n=withCount?S.hands.filter(h=>h===i).length:0;
+    rows+=`<tr class="${n?'got':''}"><td>${HANDS[i][0]}</td><td>${HANDS[i][1]}</td><td>${withCount?n:''}</td></tr>`}
+  return `<table class="hands">${rows}</table>`;
+}
+function showHelp(){
+  const H=t=>`<div class="hh">${t}</div>`;
+  openModal(`<h2 class="hhead">遊び方<button class="xbtn" id="cl" aria-label="閉じる">×</button></h2>
+${H('■ 目的')}
+<div class="row">トランプ52枚とジョーカー3枚、合わせて <b>55枚</b> を使います。5枚ずつ役を作り、<b>11回</b>でちょうど使い切れます。役の合計得点を競います。</div>
+${H('■ つなぐ')}
+<div class="row">4×4 の盤面のカードを指でなぞり、<b>5枚</b>つなげて離すと役になります。縦・横・斜めにつながります。なぞった道を戻ると取り消せます。5枚未満で離すと取り消しです。</div>
+<div class="row">なぞる順番は役に関係ありません。5枚そろうと、画面の下に役と得点が出ます。</div>
+${H('■ ジョーカー')}
+<div class="row">ジョーカー（JK）は、いちばん強い役になるカードに自動で化けます。ジョーカーを使うと <b>FIVE CARD</b>（同じ数字5枚）も作れます。</div>
+${H('■ 補充と終わり')}
+<div class="row">使ったカードの上にあるカードが下に落ち、空いた所に山札から補充されます。山札がなくなると、盤面に穴が空いていきます。</div>
+<div class="row">5枚つなげる道がなくなると<b>終わり</b>です。55枚すべて使い切ると <b>ALL CLEAR</b> で <b>+${CLEAR_BONUS}</b>。終わりが近づいたら、最後まで使い切れる順番を考えましょう。</div>
+${H('■ 役と得点')}
+${handsTable(false)}
+${H('■ 記録')}
+<div class="row">毎回自動で保存されます。右上の <b>×</b> から <b>BACK TO TITLE</b> でタイトルに戻っても、<b>CONTINUE</b> で続きから遊べます。上位5位までがランキングに残ります。</div>`,'help');
+  $('cl').onclick=closeModal;
+}
+/* 右上の × ：メニュー */
+$('menuBtn').onclick=()=>{if(busy||phase==='end'||modalOpen())return;
+  openModal(`<button class="choice c" id="mMan">MANUAL</button><button class="choice c seBtn${muted?' off':''}">${muted?'SE OFF':'SE ON'}</button><button class="choice c" id="mTitle">BACK TO TITLE</button>`,'menu');
+  $('mMan').onclick=showHelp;
+  $('mTitle').onclick=()=>{save();closeModal();showTitle()};};
+/* メニューは外側を押しても閉じる */
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&$('box').className==='menu')closeModal()});
+
+/* ---------- ranking (local) ---------- */
+function getRank(){try{const a=JSON.parse(ls.get(RANK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function bestScore(){return (getRank()[0]||{}).score||0}
+function addRank(e){const a=getRank();a.push(e);a.sort((x,y)=>y.score-x.score);const top=a.slice(0,5);ls.set(RANK,JSON.stringify(top));return top.indexOf(e)}
+function showTitle(hi=-1){
+  const r=getRank();let rows='';
+  for(let i=0;i<5;i++){const e=r[i];
+    rows+=`<tr class="${i===hi?'hi':''}"><td>${i+1}</td>`+(e?`<td>${e.score}</td><td>${e.hands}/${TOTAL_HANDS}</td><td class="cl">${e.clear?'★':''}</td>`:`<td>---</td><td>-</td><td></td>`)+`</tr>`}
+  $('rank').innerHTML=`<tr class="hd"><td></td><td>SCORE</td><td>HAND</td><td>CLEAR</td></tr>`+rows;
+  $('tContinue').style.display=ls.get(SAVE)?'':'none';
+  $('title').classList.remove('off');
+}
+function hideTitle(){$('title').classList.add('off')}
+$('tContinue').onclick=()=>{audioReset();if(!S&&!load())return;hideTitle();hud();addFloat(1.5,1.5,'CONTINUE','#ddd',true,1.5)};
+$('tStart').onclick=()=>{
+  const go=()=>{audioReset();SE.start();hideTitle();newGame()};
+  if(ls.get(SAVE)){openModal(`<h2>NEW GAME?</h2><button class="choice c" id="y">YES</button><button class="choice c" id="n">NO</button>`);
+    $('y').onclick=go;$('n').onclick=closeModal}else go();
+};
+$('tHelp').onclick=()=>showHelp();
+
+/* ---------- hud / save ---------- */
+function fitFont(el,base,min=9){el.style.fontSize=base+'px';let f=base;while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
+function fitTop(){fitFont(document.querySelector('.stat'),29)}
+window.addEventListener('resize',()=>{if(S)fitTop()});
+function hud(){
+  $('score').textContent=S.score;$('hand').textContent=S.hands.length;$('deck').textContent=S.deck.length;
+  if($('log').childElementCount!==(S.log||[]).length)logRender();
+  else if(window.sbUpdate)requestAnimationFrame(sbUpdate);
+  fitTop();
+}
+if(document.fonts)document.fonts.ready.then(()=>{if(S)fitTop()});
+const strip=c=>c&&(c.j?{j:1}:{r:c.r,s:c.s});
+function save(){
+  if(!S)return;
+  ls.set(SAVE,JSON.stringify({score:S.score,deck:S.deck.map(strip),hands:S.hands,log:S.log,board:S.board.map(col=>col.map(strip))}));
+}
+function load(){
+  const s=ls.get(SAVE);if(!s)return false;
+  try{const o=JSON.parse(s);S={score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
+    S.board.forEach(col=>col.forEach(t=>{if(t){t.id=uid++;t.dy=0}}));return true}catch(e){return false}
+}
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+/* マーク（文字ではなく図形で描く。iPhone で絵文字にならないように） */
+function drawSuit(s,cx,cy,z,col){
+  ctx.save();ctx.translate(cx,cy);ctx.fillStyle=col;ctx.beginPath();
+  const F=()=>{ctx.fill();ctx.beginPath()};
+  const C=(x,y,r)=>{ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2)};
+  // t=上端 w=根元の半幅 b=すその半幅 y=下端 c=内側への反り（0で直線）
+  const stem=(t,w,b,y,c)=>{const mx=(w+b)/2-c,my=(t+y)/2+c;ctx.moveTo(-z*w,z*t);ctx.quadraticCurveTo(-z*mx,z*my,-z*b,z*y);ctx.lineTo(z*b,z*y);ctx.quadraticCurveTo(z*mx,z*my,z*w,z*t);ctx.closePath()};
+  // ハート：脇の線を外へふくらませる。f=-1 で上下反転（スペード）
+  const heart=(f,k,oy,n=-.25,kx=1)=>{const p=(x,y)=>[x*z*k*kx,f*y*z*k+oy*z];
+    ctx.moveTo(...p(0,.47));
+    ctx.bezierCurveTo(...p(-.15,.33),...p(-.5,.12),...p(-.5,-.12));
+    ctx.bezierCurveTo(...p(-.5,-.32),...p(-.36,-.42),...p(-.24,-.42));
+    ctx.bezierCurveTo(...p(-.12,-.42),...p(-.03,-.36),...p(0,n));
+    ctx.bezierCurveTo(...p(.03,-.36),...p(.12,-.42),...p(.24,-.42));
+    ctx.bezierCurveTo(...p(.36,-.42),...p(.5,-.32),...p(.5,-.12));
+    ctx.bezierCurveTo(...p(.5,.12),...p(.15,.33),...p(0,.47));ctx.closePath()};
+  if(s===2){ctx.moveTo(0,-z*.48);ctx.lineTo(z*.45,0);ctx.lineTo(0,z*.48);ctx.lineTo(-z*.45,0);ctx.closePath();F()}
+  else if(s===1){heart(1,1,0);F()}
+  else if(s===0){heart(-1,.88,-.06,-.02,.96);F();stem(-.1,.012,.157,.5,.028);F()}   // スペード：つなぎ目を深くくびれさせる
+  else{ctx.scale(1.1,1.02);C(0,-z*.27,z*.22);F();C(-z*.235,z*.06,z*.22);F();C(z*.235,z*.06,z*.22);F();C(0,-z*.07,z*.1);F();stem(-.04,.015,.15,.49,.04);F()}   // クラブ：3つの丸の間は細くくびれる
+  ctx.restore();
+}
+function drawStar(cx,cy,z,col){
+  ctx.save();ctx.translate(cx,cy);ctx.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?z*.2:z*.5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+  ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.restore();
+}
+const RED='#c8202c',BLACK='#16110f',JOKER='#16110f',STAR='#d9a520';
+/* カードの文字：Montserrat Bold（同梱） */
+const CARDFONT=fs=>`700 ${fs}px Mont,sans-serif`;
+if(document.fonts)document.fonts.load('700 20px Mont').catch(()=>{});
+function drawCard(t,px,py,sel){
+  rr(px+4,py+4,cs-8,cs-8,cs*.12);ctx.fillStyle=sel?'#fff6d8':'#faf7f0';ctx.fill();
+  if(sel){ctx.lineWidth=5;ctx.strokeStyle='#ffd24a';ctx.stroke()}
+  const cx=px+cs/2;
+  if(t.j){
+    ctx.font=CARDFONT(cs*.403);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=JOKER;
+    ctx.fillText('JK',cx,py+cs*.32);drawStar(cx,py+cs*.71,cs*.36,STAR);
+  }else{
+    const col=(t.s===1||t.s===2)?RED:BLACK,txt=RANKTXT(t.r);
+    let fs=cs*.511;ctx.font=CARDFONT(fs);
+    const w=ctx.measureText(txt).width;if(w>cs*.88){fs*=cs*.88/w;ctx.font=CARDFONT(fs)}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(txt,cx,py+cs*.32);
+    drawSuit(t.s,cx,py+cs*.715,cs*.336,col);
+  }
+  if(t.glow){rr(px+4,py+4,cs-8,cs-8,cs*.12);ctx.fillStyle='rgba(255,230,120,.35)';ctx.fill()}
+}
+
+let lastT=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(cv.width!==Math.round(cv.getBoundingClientRect().width*dpr))resize();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,W);
+  let moving=false;
+  if(S){
+    const ox=shake>0?(Math.random()-.5)*10*shake:0,oy=shake>0?(Math.random()-.5)*10*shake:0;shake=Math.max(0,shake-dt);
+    ctx.save();ctx.translate(ox,oy);
+    // 空きマス
+    for(let x=0;x<N;x++)for(let y=0;y<N;y++){rr(x*cs+4,y*cs+4,cs-8,cs-8,cs*.12);ctx.strokeStyle='rgba(232,192,96,.22)';ctx.lineWidth=2;ctx.stroke()}
+    const inPath=new Set(path.map(c=>c.x*N+c.y)),last=path[path.length-1];
+    for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+      const t=S.board[x][y];if(!t)continue;
+      if(t.dy<0&&t.wait>0){t.wait-=dt;moving=true}
+      else if(t.dy<0){t.v=(t.v||0)+dt*30;t.dy=Math.min(0,t.dy+t.v*dt);moving=true;if(t.dy===0)t.v=0}
+      const px=x*cs,py=(y+t.dy)*cs,sel=inPath.has(x*N+y);
+      // なぞり中：次につなげないカードは暗く
+      const reach=!last||sel||(path.length<LEN&&Math.abs(x-last.x)<=1&&Math.abs(y-last.y)<=1);
+      ctx.globalAlpha=reach?1:.4;
+      drawCard(t,px,py,sel);
+      ctx.globalAlpha=1;
+    }
+    if(path.length>1){
+      ctx.globalAlpha=path.length===LEN?.9:.6;ctx.strokeStyle='#ffd24a';ctx.lineWidth=cs*.1;ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.beginPath();path.forEach((c,i)=>{const X=(c.x+.5)*cs,Y=(c.y+.5)*cs;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke();
+      path.forEach(c=>{ctx.beginPath();ctx.arc((c.x+.5)*cs,(c.y+.5)*cs,cs*.08,0,7);ctx.fillStyle='#ffd24a';ctx.fill()});ctx.globalAlpha=1;
+    }
+    ctx.restore();
+    // floats（盤面のマス単位）
+    ctx.textBaseline='middle';ctx.textAlign='center';
+    floats=floats.filter(f=>(f.life-=dt*.8)>0);
+    for(const f of floats){
+      ctx.globalAlpha=Math.min(1,f.life*1.5);
+      let fs=f.big?cs*.36:cs*.26;ctx.font=`700 ${fs}px Mont,system-ui,sans-serif`;
+      const tw=ctx.measureText(f.text).width;if(tw>W*.94){fs*=W*.94/tw;ctx.font=`700 ${fs}px Mont,system-ui,sans-serif`}
+      const X=(f.x+.5)*cs,Y=(f.y+.5)*cs-(1.4-Math.min(1.4,f.life))*cs*.3;
+      ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(f.text,X,Y);ctx.fillStyle=f.color;ctx.fillText(f.text,X,Y);
+    }
+    ctx.globalAlpha=1;
+  }
+  // ---- fx layer ----
+  {fctx.setTransform(dpr,0,0,dpr,0,0);fctx.clearRect(0,0,FW,FH);
+   // 大きい役：盤面を中心に金色の光がふわっと広がる
+   if(glowA>0){const r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,g=fctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(FW,FH)*.7);
+     g.addColorStop(0,`rgba(255,220,140,${glowA})`);g.addColorStop(.5,`rgba(255,190,90,${glowA*.35})`);g.addColorStop(1,'rgba(255,190,90,0)');fctx.fillStyle=g;fctx.fillRect(0,0,FW,FH);glowA=Math.max(0,glowA-dt*.45)}
+   // 閃光：なぞった順に光の筋が走り、最後まで届いたら役が決まる
+   for(let i=slashes.length-1;i>=0;i--){const sl=slashes[i];sl.age+=dt;const n=sl.pts.length-1,h=sl.age/sl.seg;
+     while(sl.next<=n&&sl.next<=h){const f=sl.evs[sl.next];if(f)f();sl.next++}
+     if(!sl.finDone&&h>=n){if(!sl.charge&&!sl.quiet)SE.charge();sl.charge+=dt;if(sl.charge>=CHARGE){sl.finDone=true;sl.fin()}}
+     const P=t=>{t=Math.max(0,Math.min(n,t));const k=Math.min(n-1,Math.floor(t)),f=t-k;return {x:sl.pts[k].x+(sl.pts[k+1].x-sl.pts[k].x)*f,y:sl.pts[k].y+(sl.pts[k+1].y-sl.pts[k].y)*f}};
+     const head=Math.min(n,h),tail=Math.max(0,h-2.4);
+     if(tail>=n){if(sl.finDone)slashes.splice(i,1);continue}
+     fctx.save();fctx.lineCap='round';fctx.shadowColor='#ffb800';fctx.shadowBlur=cs*.8;
+     for(let t=tail;t<head;t+=.08){const a=(t-tail)/Math.max(.01,head-tail),p0=P(t),p1=P(Math.min(head,t+.08));
+       fctx.globalAlpha=a*.45;fctx.strokeStyle='#ffb800';fctx.lineWidth=cs*.4;fctx.beginPath();fctx.moveTo(p0.x,p0.y);fctx.lineTo(p1.x,p1.y);fctx.stroke();
+       fctx.globalAlpha=a*.8;fctx.strokeStyle='#ffd84a';fctx.lineWidth=cs*.2;fctx.beginPath();fctx.moveTo(p0.x,p0.y);fctx.lineTo(p1.x,p1.y);fctx.stroke();
+       fctx.globalAlpha=a;fctx.strokeStyle='#fff8d8';fctx.lineWidth=cs*.07;fctx.beginPath();fctx.moveTo(p0.x,p0.y);fctx.lineTo(p1.x,p1.y);fctx.stroke()}
+     if(h<=n){const hp=P(h);fctx.globalAlpha=1;fctx.fillStyle='#fff8d8';fctx.beginPath();fctx.arc(hp.x,hp.y,cs*.15,0,7);fctx.fill()}
+     fctx.restore()}
+   for(let i=impacts.length-1;i>=0;i--){const m=impacts[i];m.age+=dt;const T=m.boom?.5:m.big?.35:.2,p=m.age/T;if(p>=1){impacts.splice(i,1);continue}
+     const R2=m.boom?1.25:m.big?.55:.3;
+     fctx.save();fctx.globalAlpha=1-p;fctx.strokeStyle=m.boom?'#ffd84a':'#fff6c8';fctx.lineWidth=cs*(m.boom?.16:m.big?.1:.05)*(1-p);
+     if(m.boom){fctx.shadowColor='#ffb800';fctx.shadowBlur=cs*.5}
+     fctx.beginPath();fctx.arc(m.x,m.y,cs*(.2+R2*p),0,7);fctx.stroke();
+     if(m.big){fctx.globalAlpha=(1-p)*.8;fctx.fillStyle='#fff';fctx.beginPath();fctx.arc(m.x,m.y,cs*(m.boom?.7:.35)*(1-p),0,7);fctx.fill()}
+     fctx.restore()}
+   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life+=dt;if(q.life>=q.max){parts.splice(i,1);continue}
+     q.vy+=cs*(q.g??9)*dt;if(q.drag){const k=Math.max(0,1-q.drag*dt);q.vx*=k;q.vy*=k}if(q.fl)q.x+=Math.sin(q.life*q.fl)*cs*.5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;
+     fctx.save();fctx.globalAlpha=Math.min(1,(1-q.life/q.max)*1.6);fctx.translate(q.x,q.y);fctx.rotate(q.r);fctx.fillStyle=q.c;fctx.fillRect(-q.s/2,-q.s*(q.hr||1)/2,q.s,q.s*(q.hr||1));fctx.restore()}
+   fctx.globalAlpha=1}
+  if(waiter&&!moving&&!slashes.length){waiter.t-=dt;if(waiter.t<=0){const f=waiter.fn;waiter=null;f()}}
+  if(AC&&!document.hidden){
+    if(AC.state!=='running'){try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+    else if(AC.currentTime!==lastCT){lastCT=AC.currentTime;lastWall=now;audioStale=false}
+    else if(now-lastWall>700)audioStale=true;
+  }
+  busy=moving||!!phase;
+  requestAnimationFrame(frame);
+}
+
+resize();ptRender();
+if(load())hud();
+showTitle();setMute(muted);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
