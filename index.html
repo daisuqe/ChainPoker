@@ -125,6 +125,11 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 #title,#sd{position:fixed;inset:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;overflow:auto}
 #title.off,#sd.off{display:none}
 #sd{z-index:8}
+/* タイトル：文字の後ろにハートのロイヤルストレートフラッシュ5枚を斜めに散らす */
+#tlogo{position:relative;padding:min(26px,5vw) 0}
+#tlogo h1{position:relative;z-index:1}
+#tcards{position:absolute;inset:0;pointer-events:none}
+#tcards img{position:absolute;width:min(88px,19.25vw);filter:drop-shadow(0 5px 6px rgba(0,0,0,.5));transform:translate(-50%,-50%) rotate(var(--r))}
 #title h1,#sd h1{font-weight:900;font-size:min(96px,17vw);line-height:1.05;margin:0;letter-spacing:.08em;color:var(--gold);text-shadow:0 4px 0 #1a0305;text-align:center}
 #rankWrap,.rankWrap{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 #rankWrap h2,.rankWrap h2{margin:0 0 6px;font-size:18px;text-align:center;letter-spacing:.15em;color:var(--dim);font-weight:normal}
@@ -184,7 +189,7 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 </div>
 <canvas id="fx"></canvas>
 <div id="title">
-  <h1>CHAIN<br>POKER</h1>
+  <div id="tlogo"><div id="tcards"></div><h1>CHAIN<br>POKER</h1></div>
   <div id="rankWrap"><h2>RANKING</h2><table class="rank" id="rank"></table></div>
   <div class="tbtns">
     <div id="tModes" class="sqs"><button class="sq mode" data-m="single">SINGLE<small>START</small></button><button class="sq mode" data-m="double">DOUBLE<small>START</small></button><button class="sq" id="tSame">SAME<br>DECK</button></div>
@@ -618,13 +623,12 @@ ${RANK_API&&!meGet()?`<button class="choice c" id="entry">${tx('entry')}</button
 }
 
 /* ---------- online ranking ---------- */
-const ME_KEY='chainpoker_me';   // { name, token }：この端末の名前の持ち主の印（Cookie にも控える。iPhone で消えることがあるため）
+const ME_KEY='chainpoker_me';   // { name }：この端末で使う名前（Cookie にも控える。iPhone で消えることがあるため）。持ち主の確認はしない（ユーザーの方針）
 function meGet(){let v=null;try{v=JSON.parse(ls.get(ME_KEY))}catch(e){}
-  if(!v||!v.token){const m=document.cookie.split('; ').find(c=>c.startsWith(ME_KEY+'='));try{v=m?JSON.parse(decodeURIComponent(m.slice(ME_KEY.length+1))):null}catch(e){v=null}if(v&&v.token)ls.set(ME_KEY,JSON.stringify(v))}
-  return v&&v.name&&v.token?v:null}
+  if(!v||!v.name){const m=document.cookie.split('; ').find(c=>c.startsWith(ME_KEY+'='));try{v=m?JSON.parse(decodeURIComponent(m.slice(ME_KEY.length+1))):null}catch(e){v=null}if(v&&v.name)ls.set(ME_KEY,JSON.stringify(v))}
+  return v&&v.name?v:null}
 function meSet(v){ls.set(ME_KEY,JSON.stringify(v));try{document.cookie=`${ME_KEY}=${encodeURIComponent(JSON.stringify(v))}; max-age=${400*86400}; path=/; SameSite=Lax`+(location.protocol==='https:'?'; Secure':'')}catch(e){}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
-const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 function api(path,body){return fetch(RANK_API+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}).then(r=>r.json())}
 /* 見た目の文字数（どの言語でも1文字は1文字） */
 const gCount=t=>{try{return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].length}catch(e){return [...t].length}};
@@ -640,28 +644,50 @@ function getTicket(){if(!RANK_API||!S||S.ticket)return;const m=S.mode;
 /* スコアを送る（登録した人だけ）。結果は { ok, rank, inTop } か { ok:false, error } */
 function sendScore(res){const me=meGet();if(!RANK_API||!me)return Promise.resolve(null);
   if(!res.ticket)return Promise.resolve({ok:false,error:'ticket'});
-  return api('/api/score',{name:me.name,token:me.token,nonce:res.ticket,mode:res.mode,hands:res.hands}).catch(()=>({ok:false,error:'net'}))}
+  return api('/api/score',{name:me.name,nonce:res.ticket,mode:res.mode,hands:res.hands}).catch(()=>({ok:false,error:'net'}))}
 const errText=e=>tx('e_'+(e||'net'))||tx('e_net');
 function netLine(r){if(!r)return '';if(!r.ok)return tx('sendFail')+'：'+errText(r.error);
   return r.inTop?`WORLD RANK <b>${r.rank}</b>`:`WORLD RANK <b>${r.rank}</b>`}
+/* 使えない名前（下品・悪意のある言葉）。完全ではなく「なるべく」。サーバーとゲームで同じものを使う
+   比べる前に：NFKC・小文字・カタカナ→ひらがな・数字や記号の置きかえ（0→o など）・空白と記号を消す */
+const BAD_PART=['fuck','fuk','fck','shit','cunt','dick','cock','puss','slut','whor','bitc','nigg','nigr','nazi','hitl','porn','rape','twat','wank','jizz','kike','spic','chink','retard','faggot','dildo','penis','vagin','anus','anal','boob','tits','cum',
+  'ちんこ','ちんぽ','ちんちん','まんこ','うんこ','うんち','せっくす','おっぱい','ころす','ころせ','しね','きちがい','きちが','がいじ','ちょん','しなじん','れいぷ','ふぁっく','やりまん','やりちん','ちくび','いんぽ','死ね','氏ね','殺す','殺せ','糞','屑','犯す','強姦','売春','支那','池沼','基地外','害児','肉便器','淫','痴漢',
+  '씨발','시발','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','좆','존나','개새','새끼','지랄','애미','니미','보지','자지','섹스','꺼져','닥쳐','엠창','느금','쪽발','쪽바리','한남충','김치녀','창녀','걸레',
+  '傻逼','操你','妈的','他妈','屌','日你','婊子','鸡巴'];
+const BAD_EXACT=['ass','fag','sex','kkk','tit','dik','wtf','stfu','gay','hoe','ho','die','kill','jap','うざい','かす','ばか','あほ','ごみ','くず','ぶす','でぶ','はげ','미친','바보','멍청'];
+function badKey(t){
+  let s=String(t||'').normalize('NFKC').toLowerCase();
+  s=s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));   // カタカナ→ひらがな
+  s=s.replace(/[0134578@$!|]/g,c=>({'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','!':'i','|':'i'})[c]);
+  return s.replace(/[\s\-_.・ー〜~*+=#^'"`,:;()\[\]{}<>\/\\?]/g,'');
+}
+function badName(t){const k=badKey(t);if(!k)return false;return BAD_EXACT.includes(k)||BAD_PART.some(w=>k.includes(w))}
 /* 名前の入力 → 確認 → 登録 → このゲームのスコアを送る */
 function nameEntry(res,after,val=''){
   openModal(`<h2>${tx('nameTitle')}</h2><p class="jp">${tx('nameHint')}</p><input id="nm" autocomplete="off" spellcheck="false" value="${esc(val)}"><div class="nerr" id="ne"></div>
 <button class="choice c" id="nOk">OK</button><button class="choice c" id="nNo">CANCEL</button>`);
   const inp=$('nm');setTimeout(()=>{try{inp.focus()}catch(e){}},50);
-  const check=()=>{const v=cleanName(inp.value);return !v?'empty':gCount(v)>4?'too-long':null};
+  const check=()=>{const v=cleanName(inp.value);return !v?'empty':gCount(v)>4?'too-long':badName(v)?'bad-word':null};
   inp.addEventListener('input',()=>{$('ne').textContent=inp.value&&check()==='too-long'?errText('too-long'):''});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')$('nOk').click()});
   $('nNo').onclick=after;
-  $('nOk').onclick=()=>{const v=cleanName(inp.value),e=check();if(e){$('ne').textContent=errText(e);return}
+  const confirm=v=>{
     openModal(`<p class="jp"><span class="nmBig">${esc(v)}</span>${tx('conf1')}<br><small>${tx('conf2')}</small><br><br>${tx('conf3')}</p>
 <button class="choice c" id="y">YES</button><button class="choice c" id="n">NO</button>`);
     $('n').onclick=()=>nameEntry(res,after,v);
-    $('y').onclick=async()=>{$('y').disabled=true;const token=newToken();let r;
-      try{r=await api('/api/register',{name:v,token})}catch(e){r={ok:false,error:'net'}}
-      if(!r.ok){nameEntry(res,after,v);$('ne').textContent=errText(r.error);return}
-      meSet({name:r.name||v,token});SE.pick();
+    $('y').onclick=async()=>{$('y').disabled=true;meSet({name:v});SE.pick();
       const sr=await sendScore(res);res.net=sr;after()};
+  };
+  $('nOk').onclick=async()=>{const v=cleanName(inp.value),e=check();if(e){$('ne').textContent=errText(e);return}
+    // 8つのランキング（最大80人）の名前と比べ、同じ名前があれば注意だけ出す（登録はできる）
+    $('nOk').disabled=true;let names=[];
+    try{const r=await api('/api/ranking?modes='+Object.keys(MODES).join(','));names=Object.values(r.rankings||{}).flat().map(x=>x.name)}catch(err){}
+    const key=t=>t.normalize('NFKC').toLowerCase();
+    if(names.some(n=>key(n)===key(v))){
+      openModal(`<p class="jp"><span class="nmBig">${esc(v)}</span>${tx('dup1')}<br>${tx('dup2')}</p>
+<button class="choice c" id="dOk">${tx('dupUse')}</button><button class="choice c" id="dNo">${tx('dupBack')}</button>`);
+      $('dOk').onclick=()=>confirm(v);$('dNo').onclick=()=>nameEntry(res,after,v);return}
+    confirm(v);
   };
 }
 /* ---------- modal ---------- */
@@ -691,11 +717,11 @@ ja:{help:'遊び方',close:'閉じる',
   end2:'5枚つなげる道がなくなると<b>終わり</b>です。山札をすべて使い切ると <b>ALL CLEAR</b> で <b>+{B}</b>。終わりが近づいたら、最後まで使い切れる順番を考えましょう。',
   hands:'■ 役と得点',
   rec:'■ 記録',recT:'毎回自動で保存されます。右上の <b>×</b> から <b>BACK TO TITLE</b> でタイトルに戻っても、同じボタン（<b>CONTINUE</b> と出ます）で続きから遊べます。途中のゲームは種類・ステージごとに別々に残ります。',
-  online:'■ オンラインランキング',onlineT:'ゲームが終わったら、名前（どの言語でも4文字まで）を入れて、みんなのランキングに登録できます。名前はあとから変えられません。登録したあとは、スコアが自動で送られます。',
+  online:'■ オンラインランキング',onlineT:'ゲームが終わったら、名前（どの言語でも4文字まで）を入れて、みんなのランキングに登録できます。名前はあとから変えられません。登録したあとは、スコアが自動で送られます。ランキングには名前ごとにいちばん良いスコアだけが出ます。別の端末でも同じ名前を入れれば、同じ名前でランキングに載ります。',
   entry:'ランキングに登録',nameTitle:'NAME ENTRY',nameHint:'名前を入れてください（どの言語でも4文字まで）',
-  conf1:'でランキングに登録します。',conf2:'（登録した名前は以後変更できません）',conf3:'よろしいですか？',
+  conf1:'でランキングに登録します。',conf2:'（登録した名前は以後変更できません）',conf3:'よろしいですか？',dup1:'さんは既に登録されています。',dup2:'ご本人でない場合は別の名前をつけてください。',dupUse:'この名前で登録',dupBack:'別の名前にする',
   sending:'送信中…',sendFail:'送信できませんでした',notTop:'ランキング外',
-  e_empty:'名前を入れてください','e_too-long':'4文字までにしてください','e_bad-char':'その文字は使えません',e_taken:'その名前は使われています',e_rate:'しばらくしてからもう一度',e_ticket:'このゲームはランキングに送れません',e_auth:'名前が確かめられませんでした',e_net:'つながりませんでした'},
+  e_empty:'名前を入れてください','e_too-long':'4文字までにしてください','e_bad-char':'その文字は使えません','e_bad-word':'その名前は使えません',e_taken:'その名前は使われています',e_rate:'しばらくしてからもう一度',e_ticket:'このゲームはランキングに送れません',e_auth:'名前が確かめられませんでした',e_net:'つながりませんでした'},
 en:{help:'HOW TO PLAY',close:'Close',
   goal:'■ GOAL',goalT:'Connect the cards on the board to make POKER hands.',
   kinds:'■ GAME TYPES',
@@ -712,11 +738,11 @@ en:{help:'HOW TO PLAY',close:'Close',
   end2:'The game <b>ends</b> when no 5 cards can be connected. Use up the whole deck for <b>ALL CLEAR</b> and <b>+{B}</b>. Near the end, plan an order that lets you use every card.',
   hands:'■ HANDS AND POINTS',
   rec:'■ SAVING',recT:'Your game is saved automatically. Even if you go back with <b>×</b> → <b>BACK TO TITLE</b>, the same button (now showing <b>CONTINUE</b>) picks up where you left off. Each game type and stage keeps its own game in progress.',
-  online:'■ ONLINE RANKING',onlineT:'When a game ends, you can enter a name (up to 4 characters, any language) to join the online ranking. The name cannot be changed later. After that, your scores are sent automatically.',
+  online:'■ ONLINE RANKING',onlineT:'When a game ends, you can enter a name (up to 4 characters, any language) to join the online ranking. The name cannot be changed later. After that, your scores are sent automatically. Only each name’s best score is shown in each ranking. Enter the same name on another device to play under the same name.',
   entry:'ENTER RANKING',nameTitle:'NAME ENTRY',nameHint:'Enter your name (up to 4 characters, any language)',
-  conf1:'will be registered in the ranking.',conf2:'(The name cannot be changed later.)',conf3:'Is this OK?',
+  conf1:'will be registered in the ranking.',conf2:'(The name cannot be changed later.)',conf3:'Is this OK?',dup1:'is already registered.',dup2:'If this is not you, please choose a different name.',dupUse:'USE THIS NAME',dupBack:'CHOOSE ANOTHER',
   sending:'Sending…',sendFail:'Could not send',notTop:'Out of ranking',
-  e_empty:'Please enter a name','e_too-long':'Up to 4 characters','e_bad-char':'That character cannot be used',e_taken:'That name is already taken',e_rate:'Please try again later',e_ticket:'This game cannot be sent to the ranking',e_auth:'Your name could not be confirmed',e_net:'Could not connect'},
+  e_empty:'Please enter a name','e_too-long':'Up to 4 characters','e_bad-char':'That character cannot be used','e_bad-word':'That name cannot be used',e_taken:'That name is already taken',e_rate:'Please try again later',e_ticket:'This game cannot be sent to the ranking',e_auth:'Your name could not be confirmed',e_net:'Could not connect'},
 ko:{help:'게임 방법',close:'닫기',
   goal:'■ 목적',goalT:'판 위의 트럼프 카드를 연결해 POKER 족보를 만듭니다.',
   kinds:'■ 게임 종류',
@@ -733,11 +759,11 @@ ko:{help:'게임 방법',close:'닫기',
   end2:'5장을 연결할 수 있는 길이 없으면 <b>끝</b>입니다. 덱을 모두 다 쓰면 <b>ALL CLEAR</b>로 <b>+{B}</b>. 끝이 가까워지면 마지막까지 다 쓸 수 있는 순서를 생각해 보세요.',
   hands:'■ 족보와 점수',
   rec:'■ 기록',recT:'매번 자동으로 저장됩니다. 오른쪽 위의 <b>×</b>에서 <b>BACK TO TITLE</b>로 타이틀로 돌아가도, 같은 버튼(<b>CONTINUE</b>로 표시)으로 이어서 할 수 있습니다. 진행 중인 게임은 종류·스테이지별로 따로 남습니다.',
-  online:'■ 온라인 랭킹',onlineT:'게임이 끝나면 이름(어느 언어든 4글자까지)을 입력해 모두의 랭킹에 등록할 수 있습니다. 이름은 나중에 바꿀 수 없습니다. 등록한 뒤에는 점수가 자동으로 전송됩니다.',
+  online:'■ 온라인 랭킹',onlineT:'게임이 끝나면 이름(어느 언어든 4글자까지)을 입력해 모두의 랭킹에 등록할 수 있습니다. 이름은 나중에 바꿀 수 없습니다. 등록한 뒤에는 점수가 자동으로 전송됩니다. 랭킹에는 이름마다 가장 좋은 점수 하나만 나옵니다. 다른 기기에서도 같은 이름을 입력하면 같은 이름으로 랭킹에 올라갑니다.',
   entry:'랭킹에 등록',nameTitle:'NAME ENTRY',nameHint:'이름을 입력하세요 (어느 언어든 4글자까지)',
-  conf1:'(으)로 랭킹에 등록합니다.',conf2:'(등록한 이름은 이후 변경할 수 없습니다)',conf3:'괜찮습니까?',
+  conf1:'(으)로 랭킹에 등록합니다.',conf2:'(등록한 이름은 이후 변경할 수 없습니다)',conf3:'괜찮습니까?',dup1:'님은 이미 등록되어 있습니다.',dup2:'본인이 아닌 경우 다른 이름을 정해 주세요.',dupUse:'이 이름으로 등록',dupBack:'다른 이름으로',
   sending:'전송 중…',sendFail:'전송하지 못했습니다',notTop:'랭킹 밖',
-  e_empty:'이름을 입력하세요','e_too-long':'4글자까지 입력하세요','e_bad-char':'그 문자는 사용할 수 없습니다',e_taken:'이미 사용 중인 이름입니다',e_rate:'잠시 후 다시 시도하세요',e_ticket:'이 게임은 랭킹에 보낼 수 없습니다',e_auth:'이름을 확인할 수 없습니다',e_net:'연결하지 못했습니다'},
+  e_empty:'이름을 입력하세요','e_too-long':'4글자까지 입력하세요','e_bad-char':'그 문자는 사용할 수 없습니다','e_bad-word':'그 이름은 사용할 수 없습니다',e_taken:'이미 사용 중인 이름입니다',e_rate:'잠시 후 다시 시도하세요',e_ticket:'이 게임은 랭킹에 보낼 수 없습니다',e_auth:'이름을 확인할 수 없습니다',e_net:'연결하지 못했습니다'},
 };
 const tx=k=>{const v=TX[LANG][k];return (v==null?TX.en[k]:v).replace('{B}',CLEAR_BONUS)};
 function showHelp(){
@@ -960,6 +986,18 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+/* タイトルの4枚（A♠ A♥ A♦ A♣＝FOUR CARD）：山形にならないよう、ばらばらに散らして傾ける（動かさない） */
+function titleCards(){
+  const W=140,H=190,mk=(r,su)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const old=ctx;ctx=c.getContext('2d');
+    rr(2,2,W-4,H-4,16);ctx.fillStyle='#fdfbf8';ctx.fill();
+    let fs=H*.442;ctx.font=CARDFONT(fs);if(ctx.measureText(r).width>W*.8){fs*=W*.8/ctx.measureText(r).width;ctx.font=CARDFONT(fs)}
+    const col=(su===1||su===2)?RED:BLACK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(r,W/2,H*.29);drawSuit(su,W/2,H*.71,W*.6,col);
+    ctx=old;return c.toDataURL()};
+  const P=[[0,12,42,-18],[1,34,65.5,11],[2,67,30.5,-7],[3,88,63,21]];   // スート, 横%, 縦%, 傾き
+  $('tcards').innerHTML=P.map(([su,x,y,a])=>`<img src="${mk('A',su)}" alt="" style="left:${x}%;top:${y}%;--r:${a}deg">`).join('');
+}
+titleCards();   // すぐに出し、フォントが読み込めたら描き直す
+if(document.fonts)document.fonts.load('700 40px Mont').then(titleCards,()=>{});
 resize();ptRender();
 // 前の形（1つだけ）の途中データを、その種類の場所へ移す
 {const o=ls.get(SAVE);if(o){try{const m=JSON.parse(o).mode||'single';if(MODES[m]&&!ls.get(saveKey(m)))ls.set(saveKey(m),o)}catch(e){}ls.del(SAVE)}}
