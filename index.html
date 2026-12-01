@@ -87,8 +87,10 @@ header{display:flex;justify-content:space-between;align-items:center}
 #sb.on{display:block}
 #log .e{display:flex;align-items:center;gap:6px;padding:2px 0}
 #log .e>b{width:1.6em;font-size:min(18px,4.4vw);color:var(--gold)}
-#log .mc{width:min(28px,4.8vw);height:min(38px,6.8vw);background:#faf7f0;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(14px,2.9vw);line-height:1;color:#16110f;flex:none}
-#log .mc.r{color:#c8202c}#log .mc.j{color:#16110f}
+#log .mc{width:min(28px,4.8vw);height:min(38px,6.8vw);background:#fdfbf8;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(14px,2.9vw);line-height:1;color:#16110f;flex:none}
+#log .mc.r{color:#c8202c}#log .mc.j{color:#7a3fb0}
+/* ジョーカーが化けたカードは地を紫に */
+#log .mc.w{background:#d8c0f0}
 #log .mc img{width:62%;margin-top:1px}
 button{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
 button:hover{background:var(--hi)}
@@ -114,34 +116,67 @@ table.hands td:nth-child(2),table.hands td:nth-child(3){text-align:right}
 table.hands td:nth-child(2){color:var(--gold)}
 table.hands tr.got td:nth-child(3){color:var(--sc)}
 table.hands tr.hd td{font-size:13px;color:var(--dim)}
-#box.help,#box .jp{font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+#box.help,#box .jp{font-family:system-ui,"Malgun Gothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 #box.help .hhead{position:sticky;top:-18px;z-index:1;background:var(--panel);margin:-18px -18px 6px;padding:14px 12px 10px 18px;justify-content:space-between}
 #box.help table.hands{font-family:Mont,system-ui,sans-serif;font-weight:700}
-.xbtn{font-size:24px;line-height:1;padding:4px 12px}
+.xbtn{width:44px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-family:MontX,Mont,sans-serif;font-weight:500;font-size:30px;line-height:1;color:var(--dim)}
 #box .jp{font-size:16px;line-height:1.8;margin:4px 0 12px;text-align:center}
 .newrank{color:var(--gold);font-size:22px;text-align:center;margin:0 0 10px}
-#title{position:fixed;inset:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;overflow:auto}
-#title.off{display:none}
-#title h1{font-weight:900;font-size:min(96px,17vw);line-height:1.05;margin:0;letter-spacing:.08em;color:var(--gold);text-shadow:0 4px 0 #1a0305;text-align:center}
-#rankWrap{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-#rankWrap h2{margin:0 0 6px;font-size:18px;text-align:center;letter-spacing:.15em;color:var(--dim);font-weight:normal}
-#rank{width:100%;border-collapse:collapse;font-size:20px}
-#rank td{padding:6px 4px;text-align:right}
-#rank td:first-child{text-align:center;color:var(--dim);width:2em}
-#rank td.cl{color:var(--gold);text-align:center}
-#rank tr.hd td{font-size:13px;color:var(--dim);padding-bottom:2px}
-#rank tr:nth-child(2) td:first-child{color:var(--gold)}
-#rank tr.hi td{color:var(--gold)}
+#title,#sd{position:fixed;inset:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px;overflow:auto}
+#title.off,#sd.off{display:none}
+#sd{z-index:8}
+#title h1,#sd h1{font-weight:900;font-size:min(96px,17vw);line-height:1.05;margin:0;letter-spacing:.08em;color:var(--gold);text-shadow:0 4px 0 #1a0305;text-align:center}
+#rankWrap,.rankWrap{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#rankWrap h2,.rankWrap h2{margin:0 0 6px;font-size:18px;text-align:center;letter-spacing:.15em;color:var(--dim);font-weight:normal}
+/* 名前の入力と確認 */
+#nm{width:100%;font:inherit;font-size:30px;text-align:center;padding:10px;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:8px;outline:none}
+#nm:focus{border-color:var(--gold)}
+.nerr{min-height:22px;color:#ff9a9a;font-size:14px;text-align:center;margin:6px 0 0}
+.nmBig{display:block;font-size:40px;color:var(--gold);margin:6px 0 10px;font-weight:900}
+#box .jp small{color:var(--dim);font-size:14px}
+.net{text-align:center;font-size:16px;color:var(--dim);margin:2px 0 6px;min-height:22px}
+.net b{color:var(--gold);font-size:20px}
+/* ランキングの名前（オンライン） */
+.rank td .nmc{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.rank td .nmc span{font-size:.72em;color:var(--dim);max-width:5.2em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Malgun Gothic",sans-serif;font-weight:700}
+.rank td.me .nmc span{color:var(--gold)}
+/* ランキング表（10位まで） */
+.rank{width:100%;border-collapse:collapse;font-size:17px}
+.rank td{padding:2px 4px;text-align:center}
+.rank td:first-child{color:var(--dim);width:2.4em}
+.rank tr.hd td{font-size:16px;color:var(--dim);padding-bottom:2px}
+.rank tr:nth-child(2) td:first-child{color:var(--gold)}
+.rank td.hi{color:var(--gold)}
+.rank td:not(:first-child){width:auto}
 .tbtns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:260px}
 .tbtns button{font-size:22px;padding:12px}
 .tbtns .sub{display:flex;gap:10px}
-.tbtns .sub button{flex:1}
+/* ゲームの種類のボタン：名前の下に小さく説明 */
+.tbtns{max-width:360px}
+/* 正方形の開始ボタンを横に並べる */
+.sqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tbtns .sq{min-width:0;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font-size:min(20px,5vw);line-height:1.1}
+/* START・ステージ名は大きく */
+.sq small{font-size:min(22px,5.5vw);font-weight:900;color:var(--gold);letter-spacing:.02em}
+#tSame{font-size:min(22px,5.6vw)}
+/* CONTINUE は大きく */
+/* 途中のゲームがあるボタン：START の代わりに CONTINUE */
+.sq small.cont{font-size:min(17px,4.2vw)}
+.sq i{font-style:normal;font-size:min(13px,3.3vw);color:var(--text);letter-spacing:.05em;margin-top:2px}
+/* ランキングの種類の切り替え */
+/* ランキングの切り替えタブ */
+.rkTabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 6px}
+.rkTabs button{font-size:17px;padding:4px 0;width:136px;max-width:42%;color:var(--dim);background:transparent;border-color:rgba(168,132,47,.5)}
+.rkTabs button.on{color:var(--text);background:var(--hi);border-color:var(--line)}
+/* MANUAL・BACK は正方形ボタン1つ分の幅で中央に */
+.tbtns .sub{justify-content:center}
+.tbtns .sub button{flex:none;width:calc((100% - 20px)/3);padding:10px 0;font-size:min(17px,4.2vw)}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <div class="stat">SCORE <b id="score">0</b>HAND <b id="hand">0</b>DECK <b id="deck">0</b></div><button id="menuBtn" aria-label="メニュー">×</button>
+    <div class="stat">SCORE <b id="score">0</b>HAND <b id="hand">0</b>DECK <b id="deck">0</b></div><button id="menuBtn" aria-label="MENU">×</button>
   </header>
   <div id="stage"><canvas id="cv"></canvas><div id="hb"></div></div>
   <div id="info"></div>
@@ -150,20 +185,45 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 <canvas id="fx"></canvas>
 <div id="title">
   <h1>CHAIN<br>POKER</h1>
-  <div id="rankWrap"><h2>RANKING</h2><table id="rank"></table></div>
+  <div id="rankWrap"><h2>RANKING</h2><table class="rank" id="rank"></table></div>
   <div class="tbtns">
-    <button id="tContinue">CONTINUE</button>
-    <button id="tStart">START</button>
-    <div class="sub"><button id="tHelp">?</button><button class="seBtn">SE ON</button></div>
+    <div id="tModes" class="sqs"><button class="sq mode" data-m="single">SINGLE<small>START</small></button><button class="sq mode" data-m="double">DOUBLE<small>START</small></button><button class="sq" id="tSame">SAME<br>DECK</button></div>
+    <div class="sub"><button id="tHelp">MANUAL</button></div>
+  </div>
+</div>
+<!-- SAME DECK 専用メニュー：いつも同じ順の6ステージ -->
+<div id="sd" class="off">
+  <h1>SAME<br>DECK</h1>
+  <div class="rankWrap"><h2>RANKING</h2><div class="rkTabs" id="sdTabs"></div><table class="rank" id="sdRank"></table></div>
+  <div class="tbtns">
+    <div class="sqs" id="sdBtns"></div>
+    <div class="sub"><button id="sdBack">BACK</button></div>
   </div>
 </div>
 <div id="ov"><div id="box"></div></div>
 <script>
 (()=>{
-const N=4,LEN=5,TOTAL_HANDS=11,CLEAR_BONUS=1000;
+const N=4,LEN=5,CLEAR_BONUS=1000;
+/* 言語：OS（ブラウザ）が日本語なら日本語、韓国語なら韓国語、それ以外は英語 */
+const LANG=(()=>{const l=String((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase();return l.startsWith('ja')?'ja':l.startsWith('ko')?'ko':'en'})();
+document.documentElement.lang=LANG;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+/* オンラインのランキング（Cloudflare）。サーバーを用意したら URL を入れる。空なら端末の中だけ
+   例：'https://chain-poker-rank.<アカウント>.workers.dev' */
+const RANK_API='https://chain-poker-rank.haradadaisuke.workers.dev';
+/* ゲームの種類：SINGLE＝1組（ジョーカー3）、DOUBLE＝2組（ジョーカー6）、SAME DECK＝1組をいつも同じ順で */
+const MODES={single:{decks:1,jokers:3},double:{decks:2,jokers:6},
+  /* SAME DECK：SINGLE の3ステージと DOUBLE の3ステージ。種が決まっているので毎回同じ順 */
+  fixed:{decks:1,jokers:3,seed:20261201,sd:'SINGLE',no:1},sd_s2:{decks:1,jokers:3,seed:71203,sd:'SINGLE',no:2},sd_s3:{decks:1,jokers:3,seed:5550123,sd:'SINGLE',no:3},
+  sd_d1:{decks:2,jokers:6,seed:880011,sd:'DOUBLE',no:1},sd_d2:{decks:2,jokers:6,seed:4242017,sd:'DOUBLE',no:2},sd_d3:{decks:2,jokers:6,seed:9031977,sd:'DOUBLE',no:3}};
+const SD=['fixed','sd_s2','sd_s3','sd_d1','sd_d2','sd_d3'];
+const totalHands=m=>(MODES[m].decks*52+MODES[m].jokers)/5;
 const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const SAVE='chainpoker_save_v1',RANK='chainpoker_rank_v1';
+/* 途中のゲームは種類・ステージごとに別々に保存（最大8つ） */
+const saveKey=m=>SAVE+'_'+m;   // ランキングは種類ごと（SINGLE は今までと同じ場所）
+const rankKey=m=>m==='single'?RANK:RANK+'_'+m;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* 役：名前と得点（大きい役ほど高い） */
@@ -263,14 +323,17 @@ function tick(i){tone(1100*Math.pow(2,Math.min(i,24)/48),.025,'square',.022)}
 function setMute(m){muted=m;if(m)keepStop();ls.set(MUTE,m?'1':'0');document.querySelectorAll('.seBtn').forEach(b=>{b.textContent=m?'SE OFF':'SE ON';b.classList.toggle('off',m)})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('seBtn')){setMute(!muted);if(!muted)SE.click();return}
-  if(b.id!=='tStart')SE.click()});
+  if(!b.classList.contains('mode'))SE.click()});
 
 /* ---------- カード ---------- */
 // 普通のカード {r:1..13, s:0..3}（0♠ 1♥ 2♦ 3♣）、ジョーカー {j:1}
-function makeDeck(){
-  const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});
-  for(let i=0;i<3;i++)d.push({j:1});
-  for(let i=d.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[d[i],d[k]]=[d[k],d[i]]}
+function makeDeck(mode){
+  const M=MODES[mode],d=[];
+  for(let k=0;k<M.decks;k++)for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});
+  for(let i=0;i<M.jokers;i++)d.push({j:1});
+  // SAME DECK は決まった種で混ぜるので、毎回同じ順になる
+  let a=M.seed>>>0;const rnd=M.seed?()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}:Math.random;
+  for(let i=d.length-1;i>0;i--){const k=Math.floor(rnd()*(i+1));[d[i],d[k]]=[d[k],d[i]]}
   return d;
 }
 const RANKTXT=r=>({1:'A',11:'J',12:'Q',13:'K'})[r]||String(r);
@@ -299,20 +362,28 @@ const ALL52=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)ALL52.push({r,s});
 function bestHand(cards){
   const fixed=cards.filter(c=>!c.j),nj=cards.length-fixed.length;
   if(!nj)return rankHand(fixed);
-  let best=0;
+  let best=-1;bestSub=[];
+  const dup=a=>{const k=fixed.concat(a).map(c=>c.r*4+c.s);return new Set(k).size<k.length};
   const rec=(start,arr)=>{
-    if(best===10)return;
-    if(arr.length===nj){const h=rankHand(fixed.concat(arr));if(h>best)best=h;return}
-    for(let i=start;i<52;i++){arr.push(ALL52[i]);rec(i,arr);arr.pop();if(best===10)return}
+    if(best===10&&!dup(bestSub))return;
+    if(arr.length===nj){const h=rankHand(fixed.concat(arr));
+      // 同じ役なら、手札と同じカードにならない化け方を選ぶ（ログで見やすく）
+      if(h>best||(h===best&&dup(bestSub)&&!dup(arr))){best=h;bestSub=arr.slice()}return}
+    for(let i=start;i<52;i++){arr.push(ALL52[i]);rec(i,arr);arr.pop();if(best===10&&!dup(bestSub))return}
   };
   rec(0,[]);return best;
 }
+/* ジョーカーが何に化けたか（直前の bestHand の結果） */
+let bestSub=[];
+function jokerAs(cards){bestHand(cards);let k=0;return cards.map(c=>c.j?Object.assign({w:1},bestSub[k++]):strip(c))}
 
 /* ---------- ゲーム ---------- */
-function newGame(){
-  S={score:0,deck:makeDeck(),board:[],hands:[],log:[]};
-  for(let x=0;x<N;x++){S.board[x]=[];for(let y=0;y<N;y++){const c=S.deck.pop();c.id=uid++;c.dy=-(N-y)-2-Math.random();S.board[x][y]=c}}
-  path=[];closeModal();save();hud();idleInfo();
+function newGame(mode){
+  mode=mode||'single';lastMode=mode;ls.set(MODEKEY,mode);
+  S={mode,score:0,deck:makeDeck(mode),board:[],hands:[],log:[]};
+  for(let x=0;x<N;x++){S.board[x]=[];for(let y=0;y<N;y++)S.board[x][y]=null}
+  dealOrder(allSlots()).forEach((p,k)=>{const c=S.deck.pop();c.id=uid++;c.dy=-(N-p.y)-2;c.wait=k*.035;S.board[p.x][p.y]=c});
+  path=[];closeModal();save();hud();idleInfo();getTicket();
 }
 /* つなげる5枚の道が残っているか */
 function hasMove(){
@@ -391,7 +462,7 @@ function ptRender(){let h='';for(let i=HANDS.length-1;i>=0;i--)h+=`<div data-h="
 const suitImg={};function suitURL(s){const col=(s===1||s===2)?RED:BLACK;if(suitImg[s])return suitImg[s];
   const c=document.createElement('canvas');c.width=c.height=48;const old=ctx;ctx=c.getContext('2d');drawSuit(s,24,24,46,col);ctx=old;return suitImg[s]=c.toDataURL()}
 function miniCard(c){if(c.j)return '<div class="mc j">JK</div>';const r=c.s===1||c.s===2;
-  return `<div class="mc${r?' r':''}">${RANKTXT(c.r)}<img src="${suitURL(c.s)}" alt=""></div>`}
+  return `<div class="mc${r?' r':''}${c.w?' w':''}">${RANKTXT(c.r)}<img src="${suitURL(c.s)}" alt=""></div>`}
 function logRender(){const L=(S&&S.log)||[];
   $('log').innerHTML=L.slice().reverse().map(e=>`<div class="e"><b>${CODE[e.h]}</b>${e.cards.slice().sort((a,b)=>(a.j?99:a.r)-(b.j?99:b.r)||(a.s||0)-(b.s||0)).map(miniCard).join('')}</div>`).join('');$('log').scrollTop=0;if(window.sbUpdate)sbUpdate()}
 /* マウスでもドラッグでスクロールできるように */
@@ -417,7 +488,7 @@ function spark(c,big){const sc=cellScreen(c.x,c.y);impacts.push({x:sc.x,y:sc.y,a
 /* カードがはじける（役が大きいほど派手） */
 function cardBurst(c,card,h){
   const sc=cellScreen(c.x,c.y),red=!card.j&&(card.s===1||card.s===2);
-  const cols=['#faf7f0','#fff6c8',card.j?'#e8c060':red?'#c8202c':'#16110f','#ffd23a'];
+  const cols=['#fdfbf8','#fff6c8',card.j?'#9a5ad8':red?'#c8202c':'#16110f','#ffd23a'];
   const t=tierOf(h),B=[.6,.85,1.1,1.3,1.5][t],n=[7,14,24,32,40][t];
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=cs*(2+Math.random()*4.5)*B*.8;
     parts.push({x:sc.x+(Math.random()-.5)*cs*.4,y:sc.y+(Math.random()-.5)*cs*.4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-cs*2.2,s:cs*(.06+Math.random()*.09),c:cols[i%cols.length],life:0,max:.55+Math.random()*.4,r:Math.random()*6,vr:(Math.random()-.5)*14})}
@@ -440,7 +511,7 @@ function showBanner(h,pts,before){
   const band=$('hb').querySelector('.band'),pv=band.querySelector('.pv'),num=pv.querySelector('span');
   hbTimer=setTimeout(()=>{
     countUp(num,0,pts,D,t?tick:null,()=>{pv.classList.add('pop');if(t>=1)tone(1760,.12,'square',.04)});
-    countUp($('score'),before,before+pts,D);
+    countUp($('score'),before,before+pts,D,null,()=>{if(S)$('score').textContent=S.score});   // 最後は今の点数（ALL CLEAR のボーナス込み）に合わせる
     hbTimer=setTimeout(()=>{band.classList.add('out');const r=$('hb').querySelector('.rays');if(r){r.style.transition='opacity .4s';r.style.opacity=0}
       hbTimer=setTimeout(()=>{$('hb').innerHTML=''},400)},(D+HOLD)*1000);
   },200);
@@ -460,7 +531,7 @@ function resolve(){
   const fin=()=>{
     const t=tierOf(h),before=S.score;
     pth.forEach((c,i)=>{cardBurst(c,cards[i],h);S.board[c.x][c.y]=null});
-    S.score+=pts;S.hands.push(h);S.log.push({h,cards:cards.map(strip)});logRender();
+    S.score+=pts;S.hands.push(h);S.log.push({h,cards:jokerAs(cards)});logRender();
     showBanner(h,pts,before);
     shake=[0,0,.15,.3,.45][t];
     if(t>=3){glowA=t===4?.38:.24;confetti(t===4?110:60);if(t===4)setTimeout(()=>confetti(80),450)}
@@ -473,14 +544,18 @@ function resolve(){
   idleInfo();
 }
 /* 下に詰めて、空いた所を山札から補充（山札が尽きたら穴のまま） */
+/* 山札から出す順番：下の段から上へ、同じ段なら左から（SAME DECK の順番がいつも同じになるように） */
+function allSlots(){const a=[];for(let x=0;x<N;x++)for(let y=0;y<N;y++)a.push({x,y});return a}
+function dealOrder(sl){return sl.sort((a,b)=>b.y-a.y||a.x-b.x)}
 function refill(){
+  const holes=[],miss=[];
   for(let x=0;x<N;x++){
     const col=[];for(let y=N-1;y>=0;y--){const t=S.board[x][y];if(t)col.push({t,oy:y})}
     for(let y=0;y<N;y++)S.board[x][y]=null;
     let y=N-1;for(const c of col){c.t.dy=(c.t.dy||0)+(c.oy-y);S.board[x][y]=c.t;y--}
-    const miss=y+1;
-    for(;y>=0;y--){if(!S.deck.length)break;const t=S.deck.pop();t.id=uid++;t.dy=-miss-0.3;t.wait=.15;S.board[x][y]=t}
+    miss[x]=y+1;for(;y>=0;y--)holes.push({x,y});
   }
+  dealOrder(holes).forEach((p,k)=>{if(!S.deck.length)return;const t=S.deck.pop();t.id=uid++;t.dy=-miss[p.x]-0.3;t.wait=.15+k*.05;S.board[p.x][p.y]=t});
 }
 function finishTurn(){
   phase=null;
@@ -490,20 +565,28 @@ function finishTurn(){
   save();
 }
 function endGame(){
-  phase='end';ls.del(SAVE);
+  phase='end';ls.del(saveKey(S.mode));
   const left=cardsLeft()+S.deck.length,clear=left===0;
   if(clear){S.score+=CLEAR_BONUS;addFloat(1.5,1.5,'ALL CLEAR','#ffd24a',true,2.4);setTimeout(SE.arrive,300)}
-  else{addFloat(1.5,1.5,'NO CHAIN','#ff7a7a',true,2.4);setTimeout(SE.gameover,300)}
+  else{addFloat(1.5,1.5,'FINISH','#ffd24a',true,2.4);setTimeout(SE.arrive,300)}   // 残っても失敗ではない
   hud();
-  const rk=addRank({score:S.score,hands:S.hands.length,clear});
-  setTimeout(()=>{phase=null;showResult(clear,left,rk)},clear?2000:2200);
+  const rk=addRank({score:S.score});
+  // オンライン：登録した人はスコアを送る（結果画面の集計のあいだに届く）
+  const res={mode:S.mode,hands:S.hands.slice(),ticket:S.ticket,net:null,sending:!!(RANK_API&&meGet())};
+  S.result=res;if(res.sending)sendScore(res).then(r=>{res.net=r;res.sending=false;if(res.show)res.show()});
+  setTimeout(()=>{phase=null;showResult(clear,left,rk)},2000);
 }
 /* 終わりの集計：作った役を1行ずつ足していき、最後に合計を出す。押すと早送り */
-function showResult(clear,left,rk){
-  openModal(`<h2>${clear?'ALL CLEAR':'GAME OVER'}</h2><div class="tally" id="tal"></div>
+function showResult(clear,left,rk,again){
+  if(again){showResultDone(clear,left,rk);return}
+  openModal(`<h2>${clear?'ALL CLEAR':'RESULT'}</h2><div class="tally" id="tal"></div>
 <div class="total"><span>TOTAL</span><b id="tot">0</b></div>
-<div class="after" id="aft">${rk>=0?`<div class="newrank">RANK ${rk+1}</div>`:''}<div class="grid"><div>BEST <b>${bestScore()}</b></div><div>HAND <b>${S.hands.length}</b>/${TOTAL_HANDS}</div></div>
-<button class="choice c" id="again">RETRY</button><button class="choice c" id="toTitle">TITLE</button></div>`);
+<div class="after" id="aft">${rk>=0?`<div class="newrank">RANK ${rk+1}</div>`:''}<div class="net" id="net"></div><div class="grid"><div>BEST <b>${bestScore()}</b></div><div>HAND <b>${S.hands.length}</b>/${totalHands(S.mode)}</div></div>
+${RANK_API&&!meGet()?`<button class="choice c" id="entry">${tx('entry')}</button>`:''}<button class="choice c" id="again">RETRY</button><button class="choice c" id="toTitle">TITLE</button></div>`);
+  const res=S.result||{};
+  const netShow=()=>{const el=$('net');if(!el)return;el.innerHTML=res.sending?tx('sending'):netLine(res.net)};
+  res.show=netShow;netShow();
+  if($('entry'))$('entry').onclick=()=>nameEntry(res,()=>showResult(clear,left,rk,true));
   let fast=false;$('box').addEventListener('pointerdown',()=>{fast=true},{once:true});
   const wait=ms=>new Promise(r=>setTimeout(r,fast?0:ms));
   const tal=$('tal'),tot=$('tot');let sum=0;
@@ -517,13 +600,70 @@ function showResult(clear,left,rk){
     else{await wait(150);add(`<span class="cd"></span><span>LEFT ${left} CARDS</span><b></b>`,'left',0,0);await wait(200)}
     await new Promise(r=>setTimeout(r,140));
     tot.textContent=S.score;tot.classList.add('pop');
-    if(clear)SE.levelup();else tone(784,.2,'square',.06);
+    SE.levelup();
     await wait(250);$('aft').classList.add('on');
-    $('again').onclick=()=>{audioReset();SE.start();newGame()};
-    $('toTitle').onclick=()=>{closeModal();S=null;showTitle(rk)};
+    $('again').onclick=()=>{audioReset();SE.start();newGame(S.mode)};
+    $('toTitle').onclick=()=>{const m=S.mode;closeModal();S=null;rkMode=m;showTitle(rk)};
   })();
 }
+/* 名前の登録から戻ったとき：集計は飛ばして、結果とボタンだけ出す */
+function showResultDone(clear,left,rk){
+  const res=S.result||{};
+  openModal(`<h2>${clear?'ALL CLEAR':'RESULT'}</h2><div class="total"><span>TOTAL</span><b>${S.score}</b></div>
+<div class="after on">${rk>=0?`<div class="newrank">RANK ${rk+1}</div>`:''}<div class="net" id="net">${netLine(res.net)}</div>
+${RANK_API&&!meGet()?`<button class="choice c" id="entry">${tx('entry')}</button>`:''}<button class="choice c" id="again">RETRY</button><button class="choice c" id="toTitle">TITLE</button></div>`);
+  if($('entry'))$('entry').onclick=()=>nameEntry(res,()=>showResultDone(clear,left,rk));
+  $('again').onclick=()=>{audioReset();SE.start();newGame(S.mode)};
+  $('toTitle').onclick=()=>{const m=S.mode;closeModal();S=null;rkMode=m;showTitle(rk)};
+}
 
+/* ---------- online ranking ---------- */
+const ME_KEY='chainpoker_me';   // { name, token }：この端末の名前の持ち主の印（Cookie にも控える。iPhone で消えることがあるため）
+function meGet(){let v=null;try{v=JSON.parse(ls.get(ME_KEY))}catch(e){}
+  if(!v||!v.token){const m=document.cookie.split('; ').find(c=>c.startsWith(ME_KEY+'='));try{v=m?JSON.parse(decodeURIComponent(m.slice(ME_KEY.length+1))):null}catch(e){v=null}if(v&&v.token)ls.set(ME_KEY,JSON.stringify(v))}
+  return v&&v.name&&v.token?v:null}
+function meSet(v){ls.set(ME_KEY,JSON.stringify(v));try{document.cookie=`${ME_KEY}=${encodeURIComponent(JSON.stringify(v))}; max-age=${400*86400}; path=/; SameSite=Lax`+(location.protocol==='https:'?'; Secure':'')}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+function api(path,body){return fetch(RANK_API+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}).then(r=>r.json())}
+/* 見た目の文字数（どの言語でも1文字は1文字） */
+const gCount=t=>{try{return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].length}catch(e){return [...t].length}};
+const cleanName=t=>String(t||'').normalize('NFC').replace(/\s+/g,' ').trim();
+/* オンラインの順位表（種類ごと）を取ってきて、いまの画面を描きなおす */
+let netRank={};
+function fetchRanks(ms){if(!RANK_API)return;
+  api('/api/ranking?modes='+ms.join(',')).then(r=>{Object.assign(netRank,r.rankings||{});if(!$('sd').classList.contains('off'))showSame();else if(!$('title').classList.contains('off'))showTitle(lastHi)}).catch(()=>{})}
+let lastHi=-1;
+/* ゲームを始めたら、スコアを送るための引換券をもらう */
+function getTicket(){if(!RANK_API||!S||S.ticket)return;const m=S.mode;
+  api('/api/start',{mode:m}).then(r=>{if(S&&S.mode===m&&r.nonce&&!S.ticket){S.ticket=r.nonce;save()}}).catch(()=>{})}
+/* スコアを送る（登録した人だけ）。結果は { ok, rank, inTop } か { ok:false, error } */
+function sendScore(res){const me=meGet();if(!RANK_API||!me)return Promise.resolve(null);
+  if(!res.ticket)return Promise.resolve({ok:false,error:'ticket'});
+  return api('/api/score',{name:me.name,token:me.token,nonce:res.ticket,mode:res.mode,hands:res.hands}).catch(()=>({ok:false,error:'net'}))}
+const errText=e=>tx('e_'+(e||'net'))||tx('e_net');
+function netLine(r){if(!r)return '';if(!r.ok)return tx('sendFail')+'：'+errText(r.error);
+  return r.inTop?`WORLD RANK <b>${r.rank}</b>`:`WORLD RANK <b>${r.rank}</b>`}
+/* 名前の入力 → 確認 → 登録 → このゲームのスコアを送る */
+function nameEntry(res,after,val=''){
+  openModal(`<h2>${tx('nameTitle')}</h2><p class="jp">${tx('nameHint')}</p><input id="nm" autocomplete="off" spellcheck="false" value="${esc(val)}"><div class="nerr" id="ne"></div>
+<button class="choice c" id="nOk">OK</button><button class="choice c" id="nNo">CANCEL</button>`);
+  const inp=$('nm');setTimeout(()=>{try{inp.focus()}catch(e){}},50);
+  const check=()=>{const v=cleanName(inp.value);return !v?'empty':gCount(v)>4?'too-long':null};
+  inp.addEventListener('input',()=>{$('ne').textContent=inp.value&&check()==='too-long'?errText('too-long'):''});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')$('nOk').click()});
+  $('nNo').onclick=after;
+  $('nOk').onclick=()=>{const v=cleanName(inp.value),e=check();if(e){$('ne').textContent=errText(e);return}
+    openModal(`<p class="jp"><span class="nmBig">${esc(v)}</span>${tx('conf1')}<br><small>${tx('conf2')}</small><br><br>${tx('conf3')}</p>
+<button class="choice c" id="y">YES</button><button class="choice c" id="n">NO</button>`);
+    $('n').onclick=()=>nameEntry(res,after,v);
+    $('y').onclick=async()=>{$('y').disabled=true;const token=newToken();let r;
+      try{r=await api('/api/register',{name:v,token})}catch(e){r={ok:false,error:'net'}}
+      if(!r.ok){nameEntry(res,after,v);$('ne').textContent=errText(r.error);return}
+      meSet({name:r.name||v,token});SE.pick();
+      const sr=await sendScore(res);res.net=sr;after()};
+  };
+}
 /* ---------- modal ---------- */
 function modalOpen(){return $('ov').classList.contains('on')}
 function openModal(html,cls=''){$('box').className=cls;$('box').innerHTML=html;$('ov').classList.add('on')}
@@ -534,52 +674,137 @@ function handsTable(withCount){
     rows+=`<tr class="${n?'got':''}"><td>${HANDS[i][0]}</td><td>${HANDS[i][1]}</td><td>${withCount?n:''}</td></tr>`}
   return `<table class="hands">${rows}</table>`;
 }
+const TX={
+ja:{help:'遊び方',close:'閉じる',
+  goal:'■ 目的',goalT:'盤面のトランプを接続し、POKER の役を作ります。',
+  kinds:'■ ゲームの種類',
+  single:'トランプ1組52枚とジョーカー3枚、合わせて55枚。11回の役で使い切れます。',
+  double:'トランプ2組104枚とジョーカー6枚、合わせて110枚。22回の役で使い切れます。',
+  same:'カードがいつも同じ順で出てくるステージです。SINGLE と同じ55枚のステージが DECK A・DECK B・DECK C の3つ、DOUBLE と同じ110枚のステージも DECK A・DECK B・DECK C の3つあります。くり返し遊んで、いちばん良い取り方を探しましょう。',
+  rankT:'ランキングは種類・ステージごとに分かれていて、10位まで出ます。SAME DECK のランキングは SAME DECK のメニューで見られます。',
+  link:'■ つなぐ',
+  link1:'4×4 の盤面のカードを指でなぞり、<b>5枚</b>つなげて離すと役になります。縦・横・斜めにつながります。なぞった道を戻ると取り消せます。5枚未満で離すと取り消しです。',
+  link2:'なぞる順番は役に関係ありません。5枚そろうと、画面の下に役と得点が出ます。',
+  joker:'■ ジョーカー',jokerT:'ジョーカー（JK）は、いちばん強い役になるカードに自動で化けます。ジョーカーを使うと <b>FIVE CARD</b>（同じ数字5枚）も作れます。PLAYED では、化けたカードが紫で出ます。',
+  end:'■ 補充と終わり',
+  end1:'使ったカードの上にあるカードが下に落ち、空いた所に山札から補充されます。補充は下の段から順に、同じ段なら左からです。山札がなくなると、盤面に穴が空いていきます。',
+  end2:'5枚つなげる道がなくなると<b>終わり</b>です。山札をすべて使い切ると <b>ALL CLEAR</b> で <b>+{B}</b>。終わりが近づいたら、最後まで使い切れる順番を考えましょう。',
+  hands:'■ 役と得点',
+  rec:'■ 記録',recT:'毎回自動で保存されます。右上の <b>×</b> から <b>BACK TO TITLE</b> でタイトルに戻っても、同じボタン（<b>CONTINUE</b> と出ます）で続きから遊べます。途中のゲームは種類・ステージごとに別々に残ります。',
+  online:'■ オンラインランキング',onlineT:'ゲームが終わったら、名前（どの言語でも4文字まで）を入れて、みんなのランキングに登録できます。名前はあとから変えられません。登録したあとは、スコアが自動で送られます。',
+  entry:'ランキングに登録',nameTitle:'NAME ENTRY',nameHint:'名前を入れてください（どの言語でも4文字まで）',
+  conf1:'でランキングに登録します。',conf2:'（登録した名前は以後変更できません）',conf3:'よろしいですか？',
+  sending:'送信中…',sendFail:'送信できませんでした',notTop:'ランキング外',
+  e_empty:'名前を入れてください','e_too-long':'4文字までにしてください','e_bad-char':'その文字は使えません',e_taken:'その名前は使われています',e_rate:'しばらくしてからもう一度',e_ticket:'このゲームはランキングに送れません',e_auth:'名前が確かめられませんでした',e_net:'つながりませんでした'},
+en:{help:'HOW TO PLAY',close:'Close',
+  goal:'■ GOAL',goalT:'Connect the cards on the board to make POKER hands.',
+  kinds:'■ GAME TYPES',
+  single:'One deck of 52 cards plus 3 jokers: 55 cards in all. Eleven hands use them up exactly.',
+  double:'Two decks (104 cards) plus 6 jokers: 110 cards in all. Twenty-two hands use them up exactly.',
+  same:'Stages where the cards always come out in the same order. There are three 55-card stages like SINGLE (DECK A, DECK B, DECK C) and three 110-card stages like DOUBLE. Play them again and again to find the best way through.',
+  rankT:'Rankings are kept separately for each game type and stage, showing the top 10. SAME DECK rankings are shown in the SAME DECK menu.',
+  link:'■ CONNECT',
+  link1:'Trace <b>5 cards</b> on the 4×4 board with your finger and let go to make a hand. Cards connect vertically, horizontally and diagonally. Trace back to undo. Letting go with fewer than 5 cards cancels.',
+  link2:'The order you trace them in does not matter. When 5 cards are selected, the hand and its points appear below the board.',
+  joker:'■ JOKER',jokerT:'A joker (JK) automatically becomes whatever card makes the strongest hand. With jokers you can even make <b>FIVE CARD</b> (five of the same number). In PLAYED, the card a joker became is shown in purple.',
+  end:'■ REFILL AND END',
+  end1:'Cards above the used ones fall down, and the empty spaces are filled from the deck, from the bottom row up and from left to right. When the deck runs out, holes are left on the board.',
+  end2:'The game <b>ends</b> when no 5 cards can be connected. Use up the whole deck for <b>ALL CLEAR</b> and <b>+{B}</b>. Near the end, plan an order that lets you use every card.',
+  hands:'■ HANDS AND POINTS',
+  rec:'■ SAVING',recT:'Your game is saved automatically. Even if you go back with <b>×</b> → <b>BACK TO TITLE</b>, the same button (now showing <b>CONTINUE</b>) picks up where you left off. Each game type and stage keeps its own game in progress.',
+  online:'■ ONLINE RANKING',onlineT:'When a game ends, you can enter a name (up to 4 characters, any language) to join the online ranking. The name cannot be changed later. After that, your scores are sent automatically.',
+  entry:'ENTER RANKING',nameTitle:'NAME ENTRY',nameHint:'Enter your name (up to 4 characters, any language)',
+  conf1:'will be registered in the ranking.',conf2:'(The name cannot be changed later.)',conf3:'Is this OK?',
+  sending:'Sending…',sendFail:'Could not send',notTop:'Out of ranking',
+  e_empty:'Please enter a name','e_too-long':'Up to 4 characters','e_bad-char':'That character cannot be used',e_taken:'That name is already taken',e_rate:'Please try again later',e_ticket:'This game cannot be sent to the ranking',e_auth:'Your name could not be confirmed',e_net:'Could not connect'},
+ko:{help:'게임 방법',close:'닫기',
+  goal:'■ 목적',goalT:'판 위의 트럼프 카드를 연결해 POKER 족보를 만듭니다.',
+  kinds:'■ 게임 종류',
+  single:'트럼프 1벌 52장과 조커 3장, 모두 55장. 족보 11번으로 딱 맞게 다 씁니다.',
+  double:'트럼프 2벌 104장과 조커 6장, 모두 110장. 족보 22번으로 딱 맞게 다 씁니다.',
+  same:'카드가 항상 같은 순서로 나오는 스테이지입니다. SINGLE과 같은 55장 스테이지가 DECK A·DECK B·DECK C 3개, DOUBLE과 같은 110장 스테이지도 DECK A·DECK B·DECK C 3개 있습니다. 여러 번 플레이하며 가장 좋은 방법을 찾아보세요.',
+  rankT:'랭킹은 종류·스테이지별로 나뉘며 10위까지 표시됩니다. SAME DECK의 랭킹은 SAME DECK 메뉴에서 볼 수 있습니다.',
+  link:'■ 연결하기',
+  link1:'4×4 판의 카드를 손가락으로 따라 그어 <b>5장</b>을 연결하고 손을 떼면 족보가 됩니다. 세로·가로·대각선으로 연결됩니다. 지나온 길을 되돌아가면 취소됩니다. 5장 미만에서 손을 떼면 취소됩니다.',
+  link2:'따라 그은 순서는 족보와 상관없습니다. 5장이 모이면 화면 아래에 족보와 점수가 나옵니다.',
+  joker:'■ 조커',jokerT:'조커(JK)는 가장 강한 족보가 되는 카드로 자동으로 바뀝니다. 조커를 쓰면 <b>FIVE CARD</b>(같은 숫자 5장)도 만들 수 있습니다. PLAYED에서는 조커가 바뀐 카드가 보라색으로 표시됩니다.',
+  end:'■ 보충과 끝',
+  end1:'사용한 카드 위에 있던 카드가 아래로 떨어지고, 빈 자리는 덱에서 보충됩니다. 보충은 아래 줄부터, 같은 줄이면 왼쪽부터입니다. 덱이 떨어지면 판에 빈칸이 생깁니다.',
+  end2:'5장을 연결할 수 있는 길이 없으면 <b>끝</b>입니다. 덱을 모두 다 쓰면 <b>ALL CLEAR</b>로 <b>+{B}</b>. 끝이 가까워지면 마지막까지 다 쓸 수 있는 순서를 생각해 보세요.',
+  hands:'■ 족보와 점수',
+  rec:'■ 기록',recT:'매번 자동으로 저장됩니다. 오른쪽 위의 <b>×</b>에서 <b>BACK TO TITLE</b>로 타이틀로 돌아가도, 같은 버튼(<b>CONTINUE</b>로 표시)으로 이어서 할 수 있습니다. 진행 중인 게임은 종류·스테이지별로 따로 남습니다.',
+  online:'■ 온라인 랭킹',onlineT:'게임이 끝나면 이름(어느 언어든 4글자까지)을 입력해 모두의 랭킹에 등록할 수 있습니다. 이름은 나중에 바꿀 수 없습니다. 등록한 뒤에는 점수가 자동으로 전송됩니다.',
+  entry:'랭킹에 등록',nameTitle:'NAME ENTRY',nameHint:'이름을 입력하세요 (어느 언어든 4글자까지)',
+  conf1:'(으)로 랭킹에 등록합니다.',conf2:'(등록한 이름은 이후 변경할 수 없습니다)',conf3:'괜찮습니까?',
+  sending:'전송 중…',sendFail:'전송하지 못했습니다',notTop:'랭킹 밖',
+  e_empty:'이름을 입력하세요','e_too-long':'4글자까지 입력하세요','e_bad-char':'그 문자는 사용할 수 없습니다',e_taken:'이미 사용 중인 이름입니다',e_rate:'잠시 후 다시 시도하세요',e_ticket:'이 게임은 랭킹에 보낼 수 없습니다',e_auth:'이름을 확인할 수 없습니다',e_net:'연결하지 못했습니다'},
+};
+const tx=k=>{const v=TX[LANG][k];return (v==null?TX.en[k]:v).replace('{B}',CLEAR_BONUS)};
 function showHelp(){
-  const H=t=>`<div class="hh">${t}</div>`;
-  openModal(`<h2 class="hhead">遊び方<button class="xbtn" id="cl" aria-label="閉じる">×</button></h2>
-${H('■ 目的')}
-<div class="row">トランプ52枚とジョーカー3枚、合わせて <b>55枚</b> を使います。5枚ずつ役を作り、<b>11回</b>でちょうど使い切れます。役の合計得点を競います。</div>
-${H('■ つなぐ')}
-<div class="row">4×4 の盤面のカードを指でなぞり、<b>5枚</b>つなげて離すと役になります。縦・横・斜めにつながります。なぞった道を戻ると取り消せます。5枚未満で離すと取り消しです。</div>
-<div class="row">なぞる順番は役に関係ありません。5枚そろうと、画面の下に役と得点が出ます。</div>
-${H('■ ジョーカー')}
-<div class="row">ジョーカー（JK）は、いちばん強い役になるカードに自動で化けます。ジョーカーを使うと <b>FIVE CARD</b>（同じ数字5枚）も作れます。</div>
-${H('■ 補充と終わり')}
-<div class="row">使ったカードの上にあるカードが下に落ち、空いた所に山札から補充されます。山札がなくなると、盤面に穴が空いていきます。</div>
-<div class="row">5枚つなげる道がなくなると<b>終わり</b>です。55枚すべて使い切ると <b>ALL CLEAR</b> で <b>+${CLEAR_BONUS}</b>。終わりが近づいたら、最後まで使い切れる順番を考えましょう。</div>
-${H('■ 役と得点')}
-${handsTable(false)}
-${H('■ 記録')}
-<div class="row">毎回自動で保存されます。右上の <b>×</b> から <b>BACK TO TITLE</b> でタイトルに戻っても、<b>CONTINUE</b> で続きから遊べます。上位5位までがランキングに残ります。</div>`,'help');
+  const H=k=>`<div class="hh">${tx(k)}</div>`,R=t=>`<div class="row">${t}</div>`;
+  openModal(`<h2 class="hhead">${tx('help')}<button class="xbtn" id="cl" aria-label="${tx('close')}">×</button></h2>
+${H('goal')}${R(tx('goalT'))}
+${H('kinds')}${R('<b>SINGLE</b>：'+tx('single'))}${R('<b>DOUBLE</b>：'+tx('double'))}${R('<b>SAME DECK</b>：'+tx('same'))}${R(tx('rankT'))}
+${H('link')}${R(tx('link1'))}${R(tx('link2'))}
+${H('joker')}${R(tx('jokerT'))}
+${H('end')}${R(tx('end1'))}${R(tx('end2'))}
+${H('hands')}${handsTable(false)}
+${H('rec')}${R(tx('recT'))}
+${RANK_API?H('online')+R(tx('onlineT')):''}`,'help');
   $('cl').onclick=closeModal;
 }
 /* 右上の × ：メニュー */
 $('menuBtn').onclick=()=>{if(busy||phase==='end'||modalOpen())return;
   openModal(`<button class="choice c" id="mMan">MANUAL</button><button class="choice c seBtn${muted?' off':''}">${muted?'SE OFF':'SE ON'}</button><button class="choice c" id="mTitle">BACK TO TITLE</button>`,'menu');
   $('mMan').onclick=showHelp;
-  $('mTitle').onclick=()=>{save();closeModal();showTitle()};};
+  $('mTitle').onclick=()=>{save();rkMode=S.mode;closeModal();showTitle()};};
 /* メニューは外側を押しても閉じる */
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')&&$('box').className==='menu')closeModal()});
 
 /* ---------- ranking (local) ---------- */
-function getRank(){try{const a=JSON.parse(ls.get(RANK)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
-function bestScore(){return (getRank()[0]||{}).score||0}
-function addRank(e){const a=getRank();a.push(e);a.sort((x,y)=>y.score-x.score);const top=a.slice(0,5);ls.set(RANK,JSON.stringify(top));return top.indexOf(e)}
+function getRank(m){try{const a=JSON.parse(ls.get(rankKey(m))||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function bestScore(){return (getRank(S.mode)[0]||{}).score||0}
+function addRank(e){const m=S.mode,a=getRank(m);a.push(e);a.sort((x,y)=>y.score-x.score);const top=a.slice(0,10);ls.set(rankKey(m),JSON.stringify(top));return top.indexOf(e)}
+const MODEKEY='chainpoker_mode_v1';let lastMode=ls.get(MODEKEY)||'single';if(!MODES[lastMode])lastMode='single';let rkMode=MODES[lastMode].sd?'single':lastMode;   // 起動時はいつもトップ
+/* ランキング表：いくつかの種類を横に並べて同時に出す。hm/hi は今入った記録（光らせる） */
+function rankCols(el,ms,labels,hm,hi){
+  // オンラインの順位表があればそれ（名前つき）、なければこの端末の記録
+  const me=meGet(),on=ms.map(m=>RANK_API&&netRank[m]),R=ms.map((m,k)=>on[k]||getRank(m));let rows='';
+  const cell=(e,k,i)=>{if(!e)return '<td>---</td>';
+    if(!on[k])return `<td class="${ms[k]===hm&&i===hi?'hi':''}">${e.score}</td>`;
+    return `<td class="${me&&e.name===me.name?'me':''}"><div class="nmc"><span>${esc(e.name)}</span>${e.score}</div></td>`};
+  for(let i=0;i<10;i++){rows+=`<tr><td>${i+1}</td>`+R.map((r,k)=>cell(r[i],k,i)).join('')+`</tr>`}
+  el.innerHTML=`<tr class="hd"><td></td>${labels.map(l=>`<td>${l}</td>`).join('')}</tr>`+rows}
 function showTitle(hi=-1){
-  const r=getRank();let rows='';
-  for(let i=0;i<5;i++){const e=r[i];
-    rows+=`<tr class="${i===hi?'hi':''}"><td>${i+1}</td>`+(e?`<td>${e.score}</td><td>${e.hands}/${TOTAL_HANDS}</td><td class="cl">${e.clear?'★':''}</td>`:`<td>---</td><td>-</td><td></td>`)+`</tr>`}
-  $('rank').innerHTML=`<tr class="hd"><td></td><td>SCORE</td><td>HAND</td><td>CLEAR</td></tr>`+rows;
-  $('tContinue').style.display=ls.get(SAVE)?'':'none';
+  if(MODES[rkMode].sd){showSame(hi);return}   // SAME DECK のゲームの後は専用メニューへ
+  $('sd').classList.add('off');
+  // 途中のゲームがある種類は START ではなく CONTINUE
+  document.querySelectorAll('#tModes .mode').forEach(b=>{const c=!!ls.get(saveKey(b.dataset.m)),sm=b.querySelector('small');sm.textContent=c?'CONTINUE':'START';sm.classList.toggle('cont',c)});
+  lastHi=hi;rankCols($('rank'),['single','double'],['SINGLE','DOUBLE'],rkMode,hi);
   $('title').classList.remove('off');
+  if(RANK_API&&!showTitle.busy){showTitle.busy=1;setTimeout(()=>showTitle.busy=0,3000);fetchRanks(['single','double'])}
 }
-function hideTitle(){$('title').classList.add('off')}
-$('tContinue').onclick=()=>{audioReset();if(!S&&!load())return;hideTitle();hud();addFloat(1.5,1.5,'CONTINUE','#ddd',true,1.5)};
-$('tStart').onclick=()=>{
-  const go=()=>{audioReset();SE.start();hideTitle();newGame()};
-  if(ls.get(SAVE)){openModal(`<h2>NEW GAME?</h2><button class="choice c" id="y">YES</button><button class="choice c" id="n">NO</button>`);
-    $('y').onclick=go;$('n').onclick=closeModal}else go();
-};
+function hideTitle(){$('title').classList.add('off');$('sd').classList.add('off')}
+/* SAME DECK 専用メニュー */
+const STG=['','DECK A','DECK B','DECK C'];   // ステージの呼び方
+$('sdTabs').innerHTML='<button data-s="SINGLE">SINGLE</button><button data-s="DOUBLE">DOUBLE</button>';
+$('sdBtns').innerHTML=SD.map(m=>`<button class="sq mode" data-m="${m}">${MODES[m].sd}<small>${STG[MODES[m].no]}</small></button>`).join('');
+let sdMode=MODES[lastMode].sd?lastMode:'fixed';
+document.querySelectorAll('#sdTabs button').forEach(b=>b.onclick=()=>{sdMode=SD.find(m=>MODES[m].sd===b.dataset.s);rkMode=sdMode;showSame()});
+function showSame(hi=-1){
+  if(MODES[rkMode].sd)sdMode=rkMode;
+  const set=MODES[sdMode].sd,ms=SD.filter(m=>MODES[m].sd===set);   // SINGLE の3つ、または DOUBLE の3つを同時に
+  document.querySelectorAll('#sdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===set));
+  rankCols($('sdRank'),ms,ms.map(m=>STG[MODES[m].no]),sdMode,hi);
+  document.querySelectorAll('#sdBtns .mode').forEach(b=>{let i=b.querySelector('i');if(ls.get(saveKey(b.dataset.m))){if(!i){i=document.createElement('i');i.textContent='CONTINUE';b.appendChild(i)}}else if(i)i.remove()});
+  $('title').classList.add('off');$('sd').classList.remove('off');
+  if(RANK_API&&!showSame.busy){showSame.busy=1;setTimeout(()=>showSame.busy=0,3000);fetchRanks(ms)}
+}
+$('tSame').onclick=()=>{sdMode=MODES[lastMode].sd?lastMode:'fixed';rkMode=sdMode;showSame()};
+$('sdBack').onclick=()=>{rkMode='single';showTitle()};
+document.querySelectorAll('#tModes .mode,#sdBtns .mode').forEach(b=>b.onclick=()=>{const m=b.dataset.m;audioReset();
+  if(load(m)){lastMode=m;ls.set(MODEKEY,m);path=[];hideTitle();hud();idleInfo();getTicket();addFloat(1.5,1.5,'CONTINUE','#ddd',true,1.5);SE.click();return}   // 途中のゲームがあれば続きから
+  SE.start();hideTitle();newGame(m)});
 $('tHelp').onclick=()=>showHelp();
 
 /* ---------- hud / save ---------- */
@@ -596,11 +821,11 @@ if(document.fonts)document.fonts.ready.then(()=>{if(S)fitTop()});
 const strip=c=>c&&(c.j?{j:1}:{r:c.r,s:c.s});
 function save(){
   if(!S)return;
-  ls.set(SAVE,JSON.stringify({score:S.score,deck:S.deck.map(strip),hands:S.hands,log:S.log,board:S.board.map(col=>col.map(strip))}));
+  ls.set(saveKey(S.mode),JSON.stringify({ticket:S.ticket||null,mode:S.mode,score:S.score,deck:S.deck.map(strip),hands:S.hands,log:S.log,board:S.board.map(col=>col.map(strip))}));
 }
-function load(){
-  const s=ls.get(SAVE);if(!s)return false;
-  try{const o=JSON.parse(s);S={score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
+function load(m){
+  const s=ls.get(saveKey(m));if(!s)return false;
+  try{const o=JSON.parse(s);S={ticket:o.ticket||null,mode:m,score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
     S.board.forEach(col=>col.forEach(t=>{if(t){t.id=uid++;t.dy=0}}));return true}catch(e){return false}
 }
 
@@ -633,12 +858,12 @@ function drawStar(cx,cy,z,col){
   for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?z*.2:z*.5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
   ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.restore();
 }
-const RED='#c8202c',BLACK='#16110f',JOKER='#16110f',STAR='#d9a520';
+const RED='#c8202c',BLACK='#16110f',JOKER='#7a3fb0',STAR='#7a3fb0';
 /* カードの文字：Montserrat Bold（同梱） */
 const CARDFONT=fs=>`700 ${fs}px Mont,sans-serif`;
 if(document.fonts)document.fonts.load('700 20px Mont').catch(()=>{});
 function drawCard(t,px,py,sel){
-  rr(px+4,py+4,cs-8,cs-8,cs*.12);ctx.fillStyle=sel?'#fff6d8':'#faf7f0';ctx.fill();
+  rr(px+4,py+4,cs-8,cs-8,cs*.12);ctx.fillStyle=sel?'#fff6d8':'#fdfbf8';ctx.fill();
   if(sel){ctx.lineWidth=5;ctx.strokeStyle='#ffd24a';ctx.stroke()}
   const cx=px+cs/2;
   if(t.j){
@@ -736,7 +961,8 @@ function frame(now){
 }
 
 resize();ptRender();
-if(load())hud();
+// 前の形（1つだけ）の途中データを、その種類の場所へ移す
+{const o=ls.get(SAVE);if(o){try{const m=JSON.parse(o).mode||'single';if(MODES[m]&&!ls.get(saveKey(m)))ls.set(saveKey(m),o)}catch(e){}ls.del(SAVE)}}
 showTitle();setMute(muted);
 requestAnimationFrame(frame);
 })();

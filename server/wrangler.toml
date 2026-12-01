@@ -1,0 +1,12 @@
+name = "chain-poker-rank"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chain-poker-rank"
+database_id = "4441c447-0874-471e-8a8c-f13a4b23c1f9"   # wrangler d1 create chain-poker-rank の結果
+
+[vars]
+# ゲームのページ（ここからだけ呼べる）。カンマ区切り。公開する場所が決まったら足す
+ALLOW_ORIGINS = "https://daisuqe.github.io,http://localhost:8770"
