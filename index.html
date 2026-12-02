@@ -75,6 +75,8 @@ header{display:flex;justify-content:space-between;align-items:center}
 #info b{color:var(--text)}
 #info .pt{color:var(--gold)}
 #box.menu{max-width:300px}
+#box.menu .choice.wait{color:rgba(247,240,226,.35);cursor:default}
+#box.menu .choice.wait:hover{background:var(--panel)}
 #box.menu .choice.on{background:var(--hi);color:var(--gold)}
 #menuBtn{color:var(--dim);font-family:MontX,Mont,sans-serif;font-weight:500;font-size:68px;line-height:1;width:69px;height:64px;padding:0;display:flex;align-items:center;justify-content:center;margin-left:8px;flex:none}
 /* 役の点数一覧（2列） */
@@ -126,8 +128,20 @@ table.hands td:nth-child(2),table.hands td:nth-child(3){text-align:right}
 table.hands td:nth-child(2){color:var(--gold)}
 table.hands tr.got td:nth-child(3){color:var(--sc)}
 table.hands tr.hd td{font-size:13px;color:var(--dim)}
+/* アプリ一覧へ：タイトル画面の右下の角。16×16 のドット絵を48pxに拡大（UI の金色） */
+#appsBtn{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:48px;height:48px;padding:0;background:none;border:0;border-radius:6px;opacity:.7;cursor:pointer;line-height:0}
+#appsBtn:hover{opacity:1;background:none}
+#appsBtn:focus-visible{outline:2px solid #fff;outline-offset:2px;opacity:1}
+#appsBtn canvas{width:48px;height:48px;image-rendering:pixelated;display:block}
+#appsOv{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#appsOv.on{display:flex}
+#appsBox{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 16px 16px;text-align:center;color:var(--text)}
+#appsMsg{white-space:pre-line;margin:0 0 16px;font-size:15px;line-height:1.7;font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Malgun Gothic",sans-serif}
+#appsBox .ab{display:flex;gap:12px;justify-content:center}
+#appsBox .ab button{box-sizing:border-box;width:110px;height:36px;padding:0;font-size:16px;font-weight:700}
+#appsBox .ab button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* タイトルの一番下の著作権表示（小さく薄く。押すと LICENSE） */
-#copyBtn{flex:none;background:none;border:0;padding:4px 8px;margin:0;font:inherit;font-weight:700;font-size:11px;letter-spacing:.03em;color:var(--dim);opacity:.55;cursor:pointer}
+#copyBtn{flex:none;max-width:calc(100% - 2*(48px + 12px));background:none;border:0;padding:4px 8px;margin:0;font:inherit;font-weight:700;font-size:11px;letter-spacing:.03em;color:var(--dim);opacity:.55;cursor:pointer}
 #copyBtn:hover,#copyBtn:focus-visible{opacity:.9;background:none}
 #copyBtn:focus-visible{outline:1px solid var(--gold);border-radius:4px}
 #box.lic pre{white-space:pre-wrap;word-break:break-word;font:13px/1.7 system-ui,"Hiragino Sans","Yu Gothic UI","Malgun Gothic",sans-serif;color:var(--text);margin:0 0 12px}
@@ -221,7 +235,10 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
     <div class="sub"><button id="tHelp">MANUAL</button></div>
   </div>
   <button id="copyBtn" type="button" aria-label="License">© 2026 daisuqe. All rights reserved.</button>
+  <button id="appsBtn" type="button" aria-label="App list"><canvas width="16" height="16"></canvas></button>
 </div>
+<!-- アプリ一覧へ移動する確認 -->
+<div id="appsOv" role="dialog" aria-modal="true" aria-labelledby="appsMsg"><div id="appsBox"><p id="appsMsg"></p><div class="ab"><button type="button" id="appsYes">Yes</button><button type="button" id="appsNo">No</button></div></div></div>
 <!-- SAME DECK 専用メニュー：いつも同じ順の6ステージ -->
 <div id="sd" class="off">
   <h1>SAME<br>DECK</h1>
@@ -414,7 +431,7 @@ function jokerAs(cards){bestHand(cards);let k=0;return cards.map(c=>c.j?Object.a
 /* ---------- ゲーム ---------- */
 function newGame(mode){
   mode=mode||'single';lastMode=mode;ls.set(MODEKEY,mode);
-  S={mode,score:0,deck:makeDeck(mode),board:[],hands:[],log:[]};
+  S={mode,started:Date.now(),score:0,deck:makeDeck(mode),board:[],hands:[],log:[]};
   for(let x=0;x<N;x++){S.board[x]=[];for(let y=0;y<N;y++)S.board[x][y]=null}
   dealOrder(allSlots()).forEach((p,k)=>{const c=S.deck.pop();c.id=uid++;c.dy=-(N-p.y)-2;c.wait=k*.035;S.board[p.x][p.y]=c});
   path=[];closeModal();save();hud();idleInfo();getTicket();
@@ -806,9 +823,17 @@ ${RANK_API?H('online')+R(tx('onlineT')):''}`,'help');
   $('cl').onclick=closeModal;
 }
 /* 右上の × ：メニュー */
+const RETRY_WAIT=10000;   // RETRY が押せるまで（ミリ秒）
 function openMenu(){
-  openModal(`<button class="choice c" id="mBack">BACK TO GAME</button><button class="choice c" id="mMan">MANUAL</button><button class="choice c seBtn${muted?' off':''}">${muted?'SE OFF':'SE ON'}</button><button class="choice c" id="mLang">${LANG_NAME[LANG]}</button><button class="choice c" id="mTitle">BACK TO TITLE</button>`,'menu');
+  openModal(`<button class="choice c" id="mBack">BACK TO GAME</button><button class="choice c" id="mRetry">RETRY</button><button class="choice c" id="mTitle">BACK TO TITLE</button><button class="choice c" id="mMan">MANUAL</button><button class="choice c seBtn${muted?' off':''}">${muted?'SE OFF':'SE ON'}</button><button class="choice c" id="mLang">${LANG_NAME[LANG]}</button>`,'menu');
   $('mBack').onclick=closeModal;   // ゲームに戻る
+  // RETRY：同じ種類を最初から。ゲーム開始から10秒たつまでは押せない（残り秒数を出し、文字を暗く）
+  const rb=$('mRetry'),left=()=>Math.ceil((RETRY_WAIT-(Date.now()-(S.started||0)))/1000);
+  const tickR=()=>{if(!document.body.contains(rb))return;const n=left();
+    if(n>0){rb.disabled=true;rb.classList.add('wait');rb.textContent=`RETRY (${n}s)`;setTimeout(tickR,250)}
+    else{rb.disabled=false;rb.classList.remove('wait');rb.textContent='RETRY'}};
+  tickR();
+  rb.onclick=()=>{if(left()>0)return;const m=S.mode;ls.del(saveKey(m));closeModal();audioReset();SE.start();newGame(m)};
   $('mMan').onclick=showHelp;
   // 言語：押すと3つから選べる（英語の言語名で表示）
   $('mLang').onclick=()=>{openModal(Object.keys(LANG_NAME).map(k=>`<button class="choice c${k===LANG?' on':''}" data-l="${k}">${LANG_NAME[k]}</button>`).join(''),'menu');
@@ -818,6 +843,41 @@ $('menuBtn').onclick=()=>{if(busy||phase==='end'||modalOpen())return;openMenu();
 };
 /* メニューと LICENSE は外側を押しても閉じる */
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')&&($('box').className==='menu'||$('box').className==='lic'))closeModal()});
+/* ---------- アプリ一覧へ移動するボタン ---------- */
+const APPS_ICON = [
+  '......###...###.',
+  '.....#...#.#...#',
+  '.....#...#.#...#',
+  '.....#..#..#..#.',
+  '.....#..#..#..#.',
+  '....##..####..#.',
+  '..##.......#..#.',
+  '.#............#.',
+  '#.............#.',
+  '#..............#',
+  '############...#',
+  '............#..#',
+  '.###########...#',
+  '.#............#.',
+  '..##........##..',
+  '....########....'
+];
+{const c=$('appsBtn').querySelector('canvas').getContext('2d');c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--gold').trim()||'#e8c060';   // 白の代わりに UI の金色
+  APPS_ICON.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==='#')c.fillRect(x,y,1,1)}))}
+const APPS_MSG={ja:'アプリ一覧に移動します。\nこのゲームを離れますがよろしいですか？',en:'This will take you to the app list.\nDo you want to leave this game?',ko:'앱 목록으로 이동합니다.\n이 게임을 떠나시겠습니까?'};
+function appsOpen(){$('appsMsg').textContent=APPS_MSG[LANG]||APPS_MSG.en;$('appsOv').classList.add('on');$('appsNo').focus()}   // 誤操作を防ぐため No に
+function appsClose(){$('appsOv').classList.remove('on');$('appsBtn').focus()}
+$('appsBtn').onclick=appsOpen;
+$('appsYes').onclick=()=>{location.href='https://daisuqe.github.io/'};
+$('appsNo').onclick=appsClose;
+$('appsOv').addEventListener('click',e=>{if(e.target===$('appsOv'))appsClose()});
+// 開いている間：Esc で閉じる。Tab は Yes と No の間だけ。左右キーでも選べる。ほかのキーはゲームに渡さない
+document.addEventListener('keydown',e=>{if(!$('appsOv').classList.contains('on'))return;
+  const y=$('appsYes'),n=$('appsNo');
+  if(e.key==='Escape'){e.preventDefault();appsClose()}
+  else if(e.key==='Tab'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();(document.activeElement===n?y:n).focus()}
+  else if(e.key!=='Enter'&&e.key!==' ')e.preventDefault();
+  e.stopPropagation()},true);
 /* LICENSE（LICENSE ファイルと同じ文章を埋め込み） */
 const LICENSE_TEXT="Copyright (c) 2026 daisuqe. All rights reserved.\nThis game (\"Chain Poker\"), including its source code, graphics, music data, and\ntext, is the property of the copyright holder. No license is granted to copy,\nmodify, distribute, sublicense, sell, or publish any part of it, in source or\ncompiled form, without prior written permission from the copyright holder.\nYou may play the game as published at its official page.\n本ゲーム「Chain Poker」(ソースコード、画像、音楽データ、文章を含む)の著作権は、\ndaisuqe が保有します。著作権者の事前の書面による許可なく、全部または一部を、\n複製、改変、再配布、転載、販売、公開することを禁じます。\n公式に公開されているページで、遊ぶことは自由です。\n";
 $('copyBtn').onclick=()=>{openModal(`<h2>License</h2><pre>${esc(LICENSE_TEXT)}</pre><button class="choice c" id="licClose">Close</button>`,'lic');
@@ -906,11 +966,11 @@ if(document.fonts)document.fonts.ready.then(()=>{if(S)fitTop()});
 const strip=c=>c&&(c.j?{j:1}:{r:c.r,s:c.s});
 function save(){
   if(!S)return;
-  ls.set(saveKey(S.mode),JSON.stringify({ticket:S.ticket||null,mode:S.mode,score:S.score,deck:S.deck.map(strip),hands:S.hands,log:S.log,board:S.board.map(col=>col.map(strip))}));
+  ls.set(saveKey(S.mode),JSON.stringify({ticket:S.ticket||null,started:S.started||0,mode:S.mode,score:S.score,deck:S.deck.map(strip),hands:S.hands,log:S.log,board:S.board.map(col=>col.map(strip))}));
 }
 function load(m){
   const s=ls.get(saveKey(m));if(!s)return false;
-  try{const o=JSON.parse(s);S={ticket:o.ticket||null,mode:m,score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
+  try{const o=JSON.parse(s);S={ticket:o.ticket||null,started:o.started||0,mode:m,score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
     S.board.forEach(col=>col.forEach(t=>{if(t){t.id=uid++;t.dy=0}}));return true}catch(e){return false}
 }
 
