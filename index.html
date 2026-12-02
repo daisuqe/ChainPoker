@@ -1,4 +1,11 @@
 <!doctype html>
+<!--
+  Chain Poker
+  © 2026 daisuqe. All rights reserved.
+  本ゲームの著作権は daisuqe が保有します。無断での複製・改変・再配布・転載を禁じます。
+  Unauthorized copying, modification, redistribution, or reposting is prohibited.
+  詳しくは LICENSE を見てください。 / See LICENSE for details.
+-->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -7,6 +14,8 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Chain Poker">
+<meta name="author" content="daisuqe">
+<meta name="copyright" content="Copyright (c) 2026 daisuqe. All rights reserved.">
 <style>
 /* テーマ：トランプ台のような暗い赤のカーペット。赤・金・黒・白でまとめる */
 :root{--bg:#4a0d13;--panel:#250608;--deep:#2e070b;--line:#a8842f;--text:#f7f0e2;--dim:#d4b08c;--gold:#e8c060;--sc:#ffd56a;--hi:#7c1620}
@@ -117,6 +126,11 @@ table.hands td:nth-child(2),table.hands td:nth-child(3){text-align:right}
 table.hands td:nth-child(2){color:var(--gold)}
 table.hands tr.got td:nth-child(3){color:var(--sc)}
 table.hands tr.hd td{font-size:13px;color:var(--dim)}
+/* タイトルの一番下の著作権表示（小さく薄く。押すと LICENSE） */
+#copyBtn{flex:none;background:none;border:0;padding:4px 8px;margin:0;font:inherit;font-weight:700;font-size:11px;letter-spacing:.03em;color:var(--dim);opacity:.55;cursor:pointer}
+#copyBtn:hover,#copyBtn:focus-visible{opacity:.9;background:none}
+#copyBtn:focus-visible{outline:1px solid var(--gold);border-radius:4px}
+#box.lic pre{white-space:pre-wrap;word-break:break-word;font:13px/1.7 system-ui,"Hiragino Sans","Yu Gothic UI","Malgun Gothic",sans-serif;color:var(--text);margin:0 0 12px}
 #box.help,#box .jp{font-family:system-ui,"Malgun Gothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 #box.help .hhead{position:sticky;top:-18px;z-index:1;background:var(--panel);margin:-18px -18px 6px;padding:14px 12px 10px 18px;justify-content:space-between}
 #box.help table.hands{font-family:Mont,system-ui,sans-serif;font-weight:700}
@@ -130,7 +144,7 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 #tlogo{position:relative;padding:calc(min(26px,5vw)*var(--hz,1)) 0}
 #tlogo h1{position:relative;z-index:1}
 #tcards{position:absolute;inset:0;pointer-events:none}
-#tcards img{position:absolute;width:min(88px,19.25vw);filter:drop-shadow(0 5px 6px rgba(0,0,0,.5));transform:translate(-50%,-50%) rotate(var(--r))}
+#tcards img{position:absolute;width:calc(min(88px,19.25vw)*var(--hz,1));filter:drop-shadow(0 5px 6px rgba(0,0,0,.5));transform:translate(-50%,-50%) rotate(var(--r))}
 #title h1,#sd h1{font-weight:900;font-size:calc(min(96px,17vw)*var(--hz,1));line-height:1.05;margin:0;letter-spacing:.08em;color:var(--gold);text-shadow:0 4px 0 #1a0305;text-align:center}
 #rankWrap,.rankWrap{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 #rankWrap h2,.rankWrap h2{margin:0 0 6px;font-size:18px;text-align:center;letter-spacing:.15em;color:var(--dim);font-weight:normal}
@@ -206,6 +220,7 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
     <div id="tModes" class="sqs"><button class="sq mode" data-m="single">SINGLE<small>START</small></button><button class="sq mode" data-m="double">DOUBLE<small>START</small></button><button class="sq" id="tSame">SAME<br>DECK</button></div>
     <div class="sub"><button id="tHelp">MANUAL</button></div>
   </div>
+  <button id="copyBtn" type="button" aria-label="License">© 2026 daisuqe. All rights reserved.</button>
 </div>
 <!-- SAME DECK 専用メニュー：いつも同じ順の6ステージ -->
 <div id="sd" class="off">
@@ -801,8 +816,12 @@ function openMenu(){
   $('mTitle').onclick=()=>{save();rkMode=S.mode;closeModal();showTitle()};}
 $('menuBtn').onclick=()=>{if(busy||phase==='end'||modalOpen())return;openMenu();
 };
-/* メニューは外側を押しても閉じる */
-$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&$('box').className==='menu')closeModal()});
+/* メニューと LICENSE は外側を押しても閉じる */
+$('ov').addEventListener('click',e=>{if(e.target===$('ov')&&($('box').className==='menu'||$('box').className==='lic'))closeModal()});
+/* LICENSE（LICENSE ファイルと同じ文章を埋め込み） */
+const LICENSE_TEXT="Copyright (c) 2026 daisuqe. All rights reserved.\nThis game (\"Chain Poker\"), including its source code, graphics, music data, and\ntext, is the property of the copyright holder. No license is granted to copy,\nmodify, distribute, sublicense, sell, or publish any part of it, in source or\ncompiled form, without prior written permission from the copyright holder.\nYou may play the game as published at its official page.\n本ゲーム「Chain Poker」(ソースコード、画像、音楽データ、文章を含む)の著作権は、\ndaisuqe が保有します。著作権者の事前の書面による許可なく、全部または一部を、\n複製、改変、再配布、転載、販売、公開することを禁じます。\n公式に公開されているページで、遊ぶことは自由です。\n";
+$('copyBtn').onclick=()=>{openModal(`<h2>License</h2><pre>${esc(LICENSE_TEXT)}</pre><button class="choice c" id="licClose">Close</button>`,'lic');
+  const c=$('licClose');c.onclick=()=>{closeModal();$('copyBtn').focus()};try{c.focus()}catch(e){}};
 
 /* ---------- ranking (local) ---------- */
 function getRank(m){try{const a=JSON.parse(ls.get(rankKey(m))||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
@@ -823,13 +842,17 @@ function rankCols(el,ms,labels,hm,hi){
 function fitScreen(sc){
   if(!sc||sc.classList.contains('off'))return;
   const box=sc.querySelector('.rkScroll');
-  sc.style.removeProperty('--ar');if(box){box.style.maxHeight='';box.classList.remove('drag')}
+  ['--ar','--gp','--hz'].forEach(v=>sc.style.removeProperty(v));if(box){box.style.maxHeight='';box.classList.remove('drag')}
   const fits=()=>sc.scrollHeight<=sc.clientHeight+1;
   if(fits())return;
   // 1) 開始ボタンを正方形から横長に（横2：縦1まで）
   for(let a=1.05;a<=2.001;a+=.05){sc.style.setProperty('--ar',a.toFixed(2));if(fits())return}
   // 2) それでも入らなければ、ランキングの表を縮めてドラッグでスクロール
   if(box){const over=sc.scrollHeight-sc.clientHeight;box.style.maxHeight=Math.max(60,box.clientHeight-over-2)+'px';box.classList.add('drag')}
+  if(fits())return;
+  // 3) 横向きの小さい画面など、まだ入らないときだけ：すきま → 見出しの文字の順に縮める
+  for(let g=20;g>=6;g-=2){sc.style.setProperty('--gp',g+'px');if(fits())return}
+  for(let z=.95;z>=.3;z-=.05){sc.style.setProperty("--hz",z.toFixed(2));if(fits())return}
 }
 /* マウスでもドラッグでスクロールできるように（指はそのままスクロールできる） */
 document.querySelectorAll('.rkScroll').forEach(el=>{let y0=null,t0=0;
