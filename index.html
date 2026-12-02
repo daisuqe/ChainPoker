@@ -569,9 +569,19 @@ function showBanner(h,pts,before){
 }
 /* 大きい役：画面全体に紙吹雪（金・白・赤） */
 function confetti(n){
-  const r=cv.getBoundingClientRect(),cols=['#e8c060','#ffe9a8','#fff6e6','#c8202c','#e8c060'];
-  for(let i=0;i<n;i++)parts.push({x:r.left+Math.random()*r.width,y:r.top-cs*(.2+Math.random()*1.6),vx:(Math.random()-.5)*cs*.8,vy:cs*(.3+Math.random()*.8),
-    s:cs*(.07+Math.random()*.05),hr:.45,c:cols[i%cols.length],life:0,max:2.2+Math.random()*1.2,r:Math.random()*6,vr:(Math.random()-.5)*9,g:1.1,drag:.6,fl:4+Math.random()*4})
+  const r=cv.getBoundingClientRect(),cols=['#e8c060','#ffe9a8','#fff6e6','#c8202c','#e8c060'],R=(a,b)=>a+Math.random()*(b-a);
+  // 盤面の上の左右の角から、内側へ斜め上に放ち、広がりながら舞い落ちる。1枚ずつ速さ・重さ・揺れ・回りはばらばら
+  for(let i=0;i<n;i++){const L=i%2===0,d=L?1:-1;
+    parts.push({x:(L?r.left:r.right)+d*cs*R(-.5,1.1),y:r.top+cs*R(-.6,1.6),   // 発射位置は角のまわりに広くばらつかせる
+    vx:d*cs*R(1,3.4),vy:-cs*R(.2,1.6),
+    s:cs*R(.083,.14),hr:1,c:cols[i%cols.length],life:0,max:R(2.2,3.6),r:Math.random()*6,vr:R(-6,6),g:R(1.4,2.8),drag:R(.55,1.1),fl:R(2,6),fa:R(.1,.6)})}   // 正方形
+}
+/* いちばん上の役：一気に放ったあと、少しずつ減らしながら短く出し続けて終わる */
+const CONF_GAP=225;   // 出し続ける時間（ミリ秒）
+function confettiShow(){
+  confetti(165);
+  const step=25,k=Math.floor(CONF_GAP/step);
+  for(let i=1;i<=k;i++)setTimeout(()=>confetti(Math.max(3,Math.round(36*(1-(i-1)/k)))),i*step);   // 36枚から3枚へ、一気に減っていく
 }
 let glowA=0;
 function resolve(){
@@ -585,7 +595,7 @@ function resolve(){
     S.score+=pts;S.hands.push(h);S.log.push({h,cards:jokerAs(cards)});logRender();
     showBanner(h,pts,before);
     shake=[0,0,.15,.3,.45][t];
-    if(t>=3){glowA=t===4?.38:.24;confetti(t===4?110:60);if(t===4)setTimeout(()=>confetti(80),450)}
+    if(t>=3){glowA=t===4?.38:.24;if(t===4)confettiShow();else confetti(90)}
     handSE(h);
     refill();hud();$('score').textContent=before;   // 点数は数え上げで増やす
     waitThen(t>=3?.9:.35,finishTurn);
@@ -824,11 +834,12 @@ ${RANK_API?H('online')+R(tx('onlineT')):''}`,'help');
 }
 /* 右上の × ：メニュー */
 const RETRY_WAIT=10000;   // RETRY が押せるまで（ミリ秒）
+const RETRY_HANDS=3;     // この数だけ役を作っていれば、10秒待たずに押せる
 function openMenu(){
   openModal(`<button class="choice c" id="mBack">BACK TO GAME</button><button class="choice c" id="mRetry">RETRY</button><button class="choice c" id="mTitle">BACK TO TITLE</button><button class="choice c" id="mMan">MANUAL</button><button class="choice c seBtn${muted?' off':''}">${muted?'SE OFF':'SE ON'}</button><button class="choice c" id="mLang">${LANG_NAME[LANG]}</button>`,'menu');
   $('mBack').onclick=closeModal;   // ゲームに戻る
-  // RETRY：同じ種類を最初から。ゲーム開始から10秒たつまでは押せない（残り秒数を出し、文字を暗く）
-  const rb=$('mRetry'),left=()=>Math.ceil((RETRY_WAIT-(Date.now()-(S.started||0)))/1000);
+  // RETRY：同じ種類を最初から。ゲーム開始から10秒たつか、3役作るまでは押せない（残り秒数を出し、文字を暗く）
+  const rb=$('mRetry'),left=()=>S.hands.length>=RETRY_HANDS?0:Math.ceil((RETRY_WAIT-(Date.now()-(S.started||0)))/1000);   // 3役以上作っていれば待たずに押せる
   const tickR=()=>{if(!document.body.contains(rb))return;const n=left();
     if(n>0){rb.disabled=true;rb.classList.add('wait');rb.textContent=`RETRY (${n}s)`;setTimeout(tickR,250)}
     else{rb.disabled=false;rb.classList.remove('wait');rb.textContent='RETRY'}};
@@ -1092,7 +1103,7 @@ function frame(now){
      if(m.big){fctx.globalAlpha=(1-p)*.8;fctx.fillStyle='#fff';fctx.beginPath();fctx.arc(m.x,m.y,cs*(m.boom?.7:.35)*(1-p),0,7);fctx.fill()}
      fctx.restore()}
    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life+=dt;if(q.life>=q.max){parts.splice(i,1);continue}
-     q.vy+=cs*(q.g??9)*dt;if(q.drag){const k=Math.max(0,1-q.drag*dt);q.vx*=k;q.vy*=k}if(q.fl)q.x+=Math.sin(q.life*q.fl)*cs*.5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;
+     q.vy+=cs*(q.g??9)*dt;if(q.drag){const k=Math.max(0,1-q.drag*dt);q.vx*=k;q.vy*=k}if(q.fl)q.x+=Math.sin(q.life*q.fl)*cs*(q.fa||.5)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;
      fctx.save();fctx.globalAlpha=Math.min(1,(1-q.life/q.max)*1.6);fctx.translate(q.x,q.y);fctx.rotate(q.r);fctx.fillStyle=q.c;fctx.fillRect(-q.s/2,-q.s*(q.hr||1)/2,q.s,q.s*(q.hr||1));fctx.restore()}
    fctx.globalAlpha=1}
   if(waiter&&!moving&&!slashes.length){waiter.t-=dt;if(waiter.t<=0){const f=waiter.fn;waiter=null;f()}}
