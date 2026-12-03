@@ -26,7 +26,8 @@
 @font-face{font-family:MontX;src:url(montserrat-x.woff2) format("woff2");font-weight:500}
 @font-face{font-family:Mont;src:url(montserrat-black.woff2) format("woff2");font-weight:800 900;font-display:swap}
 html,body{margin:0;min-height:100%;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);background-attachment:fixed;color:var(--text);font-family:Mont,system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;font-weight:700;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
-#app{max-width:520px;margin:0 auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
+/* PC など大きな画面では、画面全体をまとめて拡大（--z は pcZoom で決める） */
+#app{zoom:var(--za,1);max-width:520px;margin:0 auto;padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px}
 header{display:flex;justify-content:space-between;align-items:center}
 .stat{font-size:29px;color:var(--dim);display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden;white-space:nowrap}
 .stat b{color:var(--sc);font-size:1.154em;margin-right:.6em}
@@ -34,6 +35,10 @@ header{display:flex;justify-content:space-between;align-items:center}
 #fx{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
 /* 盤面と、その上に重ねる役の表示 */
 #stage{position:relative}
+/* 横長の大きな画面（PC）：盤面を左に大きく、点数・ログを右に並べる */
+html.wide #app{zoom:1;max-width:none;width:100%;min-height:100vh;padding:20px 32px;display:grid;grid-template-columns:var(--bw) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:center;column-gap:36px;row-gap:10px}
+html.wide #play{grid-column:1;grid-row:1/4;align-self:center}
+html.wide header,html.wide #info,html.wide #bottom{grid-column:2;zoom:var(--zr,1);max-width:460px}
 #hb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:8px}
 .band{position:relative;width:100%;text-align:center;padding:12px 0 14px;opacity:0;animation:bandIn .22s ease-out forwards}
 .band.out{animation:bandOut .35s ease-in forwards}
@@ -69,7 +74,8 @@ header{display:flex;justify-content:space-between;align-items:center}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--line);padding:10px 4px 4px;font-size:18px;color:var(--dim)}
 .total b{font-size:34px;font-weight:900;color:var(--gold);text-shadow:0 0 14px rgba(255,200,90,.35)}
 .total b.pop{animation:pvPop .4s ease-out}
-.after{opacity:0;transition:opacity .3s;pointer-events:none}.after.on{opacity:1;pointer-events:auto}
+.after{display:none}.after.on{display:block;animation:afterIn .3s}   /* 集計中は場所をとらない（下にあきを作らない） */
+@keyframes afterIn{from{opacity:0}to{opacity:1}}
 #cv{width:100%;aspect-ratio:1/1;touch-action:none;border-radius:8px;background:var(--deep);box-shadow:0 0 0 2px var(--line),0 6px 18px rgba(0,0,0,.45);display:block}
 #info{min-height:40px;font-size:20px;text-align:center;color:var(--dim);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px}
 #info b{color:var(--text)}
@@ -99,6 +105,18 @@ header{display:flex;justify-content:space-between;align-items:center}
 #sb.on{display:block}
 #log .e{display:flex;align-items:center;gap:6px;padding:2px 0}
 #log .e>b{width:1.6em;font-size:min(18px,4.4vw);color:var(--gold)}
+/* 次の5枚（NEXT 5 のときだけ） */
+/* 盤面の右に、次の5枚を縦に並べる囲み（下のカードが次に出る） */
+#play{display:flex;gap:14px;align-items:stretch}   /* 盤面と NEXT の間は少しあける */
+#play #stage{flex:1;min-width:0}
+#next{display:none;flex:none;width:var(--nx,60px);flex-direction:column;background:var(--deep);box-shadow:0 0 0 2px var(--line),0 6px 18px rgba(0,0,0,.45);border-radius:8px;overflow:hidden}
+#next.on{display:flex}
+#next .lh{height:var(--nl,18px);display:flex;align-items:center;justify-content:center;font-size:calc(var(--nl,18px)*.62);letter-spacing:.12em;color:var(--gold)}
+#next .nc{position:relative;flex:1;width:100%;overflow:hidden}
+#next .nq{position:absolute;left:0;top:0;width:var(--nx,60px);height:var(--nh,60px);transition:transform .28s ease-out,opacity .28s ease-out}
+#next .nq canvas{width:100%;height:100%;display:block}
+#next .nq.first::after{content:"";position:absolute;inset:3px;border:3px solid var(--gold);border-radius:12%;pointer-events:none}
+/* NEXT 5 の切り替えボタン：ON は金色 */
 #log .mc{width:min(28px,4.8vw);height:min(38px,6.8vw);background:#fdfbf8;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(14px,2.9vw);line-height:1;color:#16110f;flex:none}
 #log .mc.r{color:#c8202c}#log .mc.j{color:#7a3fb0}
 /* ジョーカーが化けたカードは地を紫に */
@@ -151,6 +169,7 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 .xbtn{width:44px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-family:MontX,Mont,sans-serif;font-weight:500;font-size:30px;line-height:1;color:var(--dim)}
 #box .jp{font-size:16px;line-height:1.8;margin:4px 0 12px;text-align:center}
 .newrank{color:var(--gold);font-size:22px;text-align:center;margin:0 0 10px}
+#title>*,#sd>*{zoom:var(--z,1)}
 #title,#sd{position:fixed;inset:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% 30%,#6e1822 0%,#4a0d13 55%,#2c060a 100%);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--gp,22px);padding:16px;overflow:auto}
 #title.off,#sd.off{display:none}
 #sd{z-index:8}
@@ -199,7 +218,7 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 .tbtns{max-width:360px}
 /* 正方形の開始ボタンを横に並べる */
 .sqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tbtns .sq{min-width:0;aspect-ratio:var(--ar,1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font-size:min(20px,5vw);line-height:1.1}
+.tbtns .sq{min-width:0;aspect-ratio:var(--ar,1.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font-size:min(20px,5vw);line-height:1.1}
 /* START・ステージ名は大きく */
 .sq small{font-size:min(22px,5.5vw);font-weight:900;color:var(--gold);letter-spacing:.02em}
 #tSame{font-size:min(22px,5.6vw)}
@@ -207,6 +226,9 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 /* 途中のゲームがあるボタン：START の代わりに CONTINUE */
 .sq small.cont{font-size:min(17px,4.2vw)}
 .sq i{font-style:normal;font-size:min(13px,3.3vw);color:var(--text);letter-spacing:.05em;margin-top:2px}
+/* トップ画面：NEXT 5・CLASSIC は SINGLE と同じ大きさと色、CONTINUE は金色 */
+#tModes .sq small{font-size:1em;font-weight:700;color:var(--text);letter-spacing:normal}
+#tModes .sq i{color:var(--gold);font-weight:900}
 /* ランキングの種類の切り替え */
 /* ランキングの切り替えタブ */
 .rkTabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 6px}
@@ -222,17 +244,17 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
   <header>
     <div class="stat">SCORE <b id="score">0</b>HAND <b id="hand">0</b>DECK <b id="deck">0</b></div><button id="menuBtn" aria-label="MENU">×</button>
   </header>
-  <div id="stage"><canvas id="cv"></canvas><div id="hb"></div></div>
+  <div id="play"><div id="stage"><canvas id="cv"></canvas><div id="hb"></div></div><div id="next"><span class="lh">NEXT</span><div class="nc" id="nextCards"></div></div></div>
   <div id="info"></div>
   <div id="bottom"><div id="pt"></div><div id="logCol"><div class="lh">PLAYED</div><div id="logWrap"><div id="log"></div><div id="sb"><i></i></div></div></div></div>
 </div>
 <canvas id="fx"></canvas>
 <div id="title">
   <div id="tlogo"><div id="tcards"></div><h1>CHAIN<br>POKER</h1></div>
-  <div id="rankWrap"><h2>RANKING</h2><div class="rkScroll"><table class="rank" id="rank"></table></div></div>
+  <div id="rankWrap"><h2>RANKING</h2><div class="rkTabs" id="tTabs"><button data-m="single">SINGLE</button><button data-m="double">DOUBLE</button></div><div class="rkScroll"><table class="rank" id="rank"></table></div></div>
   <div class="tbtns">
-    <div id="tModes" class="sqs"><button class="sq mode" data-m="single">SINGLE<small>START</small></button><button class="sq mode" data-m="double">DOUBLE<small>START</small></button><button class="sq" id="tSame">SAME<br>DECK</button></div>
-    <div class="sub"><button id="tHelp">MANUAL</button></div>
+    <div id="tModes" class="sqs"><button class="sq mode" data-m="single" data-n="1">SINGLE<small>NEXT 5</small></button><button class="sq mode" data-m="double" data-n="1">DOUBLE<small>NEXT 5</small></button><button class="sq" id="tSame">SAME<br>DECK</button>
+<button class="sq mode" data-m="single" data-n="0">SINGLE<small>CLASSIC</small></button><button class="sq mode" data-m="double" data-n="0">DOUBLE<small>CLASSIC</small></button><button class="sq" id="tHelp">MANUAL</button></div>
   </div>
   <button id="copyBtn" type="button" aria-label="License">© 2026 daisuqe. All rights reserved.</button>
   <button id="appsBtn" type="button" aria-label="App list"><canvas width="16" height="16"></canvas></button>
@@ -273,8 +295,11 @@ const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const SAVE='chainpoker_save_v1',RANK='chainpoker_rank_v1';
 /* 途中のゲームは種類・ステージごとに別々に保存（最大8つ） */
-const saveKey=m=>SAVE+'_'+m;   // ランキングは種類ごと（SINGLE は今までと同じ場所）
-const rankKey=m=>m==='single'?RANK:RANK+'_'+m;
+/* NEXT 5（次の5枚が見える）：タイトルで切り替え。途中データとランキングは ON と OFF で別々 */
+let NEXT=(()=>{try{return localStorage.getItem('chainpoker_next')==='1'}catch(e){return false}})();
+const suf=()=>NEXT?'_n':'';
+const saveKey=m=>SAVE+'_'+m+suf();
+const rankKey=m=>(m==='single'?RANK:RANK+'_'+m)+suf();   // ランキングは種類ごと（SINGLE の OFF は今までと同じ場所）
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* 役：名前と得点（大きい役ほど高い） */
@@ -323,6 +348,8 @@ function audioReset(){
   if(keepEl){try{keepEl.pause()}catch(e){}keepEl=null}
   audioUnlock();keepAlive();
 }
+/* ゲームを始めるとき：音が生きていれば作り直さない（作り直すと、出だしの音が鳴らないことがある）。止まっていたときだけ作り直す */
+function audioFresh(){if(!AC||AC.state!=='running'||audioStale)audioReset();else{audioUnlock();keepAlive()}}
 for(const ev of ['pointerdown','pointerup','touchstart','touchend','click','keydown'])window.addEventListener(ev,()=>{if(AC&&(AC.state!=='running'||audioStale))audioReset();else{audioUnlock();keepAlive()}},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keepStop();else if(AC)ac()});
 window.addEventListener('pageshow',()=>{if(AC)ac()});
@@ -335,6 +362,7 @@ function tone(f,dur,type='square',vol=.12,when=0,to=0){
 }
 const SCALE=[0,2,4,7,9,12,14,16,19,21,24,26,28,31,33,36];
 const SE={
+  // NEXT にカードが1枚入る音：低めで短い「コッ」（木をたたくような感じ。ノイズは使わない。k で少しずつ高く）
   link(n){const f=392*Math.pow(2,SCALE[Math.min(n-1,SCALE.length-1)]/12);tone(f,.09,'square',.07);tone(f*2,.05,'sine',.04)},
   unlink(){tone(300,.07,'square',.05,0,200)},
   cancel(){tone(220,.12,'triangle',.12,0,110)},
@@ -431,9 +459,12 @@ function jokerAs(cards){bestHand(cards);let k=0;return cards.map(c=>c.j?Object.a
 /* ---------- ゲーム ---------- */
 function newGame(mode){
   mode=mode||'single';lastMode=mode;ls.set(MODEKEY,mode);
-  S={mode,started:Date.now(),score:0,deck:makeDeck(mode),board:[],hands:[],log:[]};
+  S={mode,next:NEXT||!!MODES[mode].sd,started:Date.now(),   // SAME DECK はいつも NEXT 5
+  score:0,deck:makeDeck(mode),board:[],hands:[],log:[]};
+  S.deck.forEach(c=>c.id=uid++);
   for(let x=0;x<N;x++){S.board[x]=[];for(let y=0;y<N;y++)S.board[x][y]=null}
-  dealOrder(allSlots()).forEach((p,k)=>{const c=S.deck.pop();c.id=uid++;c.dy=-(N-p.y)-2;c.wait=k*.035;S.board[p.x][p.y]=c});
+  dealOrder(allSlots()).forEach((p,k)=>{const c=S.deck.pop();c.dy=-(N-p.y)-2;c.wait=k*.035;S.board[p.x][p.y]=c});
+  nextIntro(NEXT_INTRO);   // 配り終わるころに、NEXT に5枚が入ってくる
   path=[];closeModal();save();hud();idleInfo();getTicket();
 }
 /* つなげる5枚の道が残っているか */
@@ -616,8 +647,12 @@ function refill(){
     let y=N-1;for(const c of col){c.t.dy=(c.t.dy||0)+(c.oy-y);S.board[x][y]=c.t;y--}
     miss[x]=y+1;for(;y>=0;y--)holes.push({x,y});
   }
-  dealOrder(holes).forEach((p,k)=>{if(!S.deck.length)return;const t=S.deck.pop();t.id=uid++;t.dy=-miss[p.x]-0.3;t.wait=.15+k*.05;S.board[p.x][p.y]=t});
+  const before=S.deck.slice();
+  dealOrder(holes).forEach((p,k)=>{if(!S.deck.length)return;const t=S.deck.pop();const w=.15+k*REFILL_STEP;t.dy=-miss[p.x]-0.3;t.wait=w;S.board[p.x][p.y]=t;
+    // その1枚が出た瞬間に、NEXT の一番下がはけて、上から次が現れる
+    const q=before.slice(0,before.length-k-1).slice(-5).reverse();nextLock=Date.now()+w*1000+50;setTimeout(()=>nextShow(q),w*1000)});
 }
+const REFILL_STEP=.16;   // 補充のカードを1枚ずつ出す間隔（秒）
 function finishTurn(){
   phase=null;
   for(let x=0;x<N;x++)for(let y=0;y<N;y++){const t=tile(x,y);if(t){delete t.glow}}
@@ -633,7 +668,7 @@ function endGame(){
   hud();
   const rk=addRank({score:S.score});
   // オンライン：登録した人はスコアを送る（結果画面の集計のあいだに届く）
-  const res={mode:S.mode,hands:S.hands.slice(),ticket:S.ticket,net:null,sending:!!(RANK_API&&meGet())};
+  const res={mode:S.mode+suf(),hands:S.hands.slice(),ticket:S.ticket,net:null,sending:!!(RANK_API&&meGet())};
   S.result=res;if(res.sending)sendScore(res).then(r=>{res.net=r;res.sending=false;if(res.show)res.show()});
   setTimeout(()=>{phase=null;showResult(clear,left,rk)},2000);
 }
@@ -663,7 +698,7 @@ ${RANK_API&&!meGet()?`<button class="choice c" id="entry">${tx('entry')}</button
     tot.textContent=S.score;tot.classList.add('pop');
     SE.levelup();
     await wait(250);$('aft').classList.add('on');
-    $('again').onclick=()=>{audioReset();SE.start();newGame(S.mode)};
+    $('again').onclick=()=>{audioFresh();SE.start();newGame(S.mode)};
     $('toTitle').onclick=()=>{const m=S.mode;closeModal();S=null;rkMode=m;showTitle(rk)};
   })();
 }
@@ -674,7 +709,7 @@ function showResultDone(clear,left,rk){
 <div class="after on">${rk>=0?`<div class="newrank">RANK ${rk+1}</div>`:''}<div class="net" id="net">${netLine(res.net)}</div>
 ${RANK_API&&!meGet()?`<button class="choice c" id="entry">${tx('entry')}</button>`:''}<button class="choice c" id="again">RETRY</button><button class="choice c" id="toTitle">TITLE</button></div>`);
   if($('entry'))$('entry').onclick=()=>nameEntry(res,()=>showResultDone(clear,left,rk));
-  $('again').onclick=()=>{audioReset();SE.start();newGame(S.mode)};
+  $('again').onclick=()=>{audioFresh();SE.start();newGame(S.mode)};
   $('toTitle').onclick=()=>{const m=S.mode;closeModal();S=null;rkMode=m;showTitle(rk)};
 }
 
@@ -691,12 +726,12 @@ const gCount=t=>{try{return [...new Intl.Segmenter(undefined,{granularity:'graph
 const cleanName=t=>String(t||'').normalize('NFC').replace(/\s+/g,' ').trim();
 /* オンラインの順位表（種類ごと）を取ってきて、いまの画面を描きなおす */
 let netRank={};
-function fetchRanks(ms){if(!RANK_API)return;
-  api('/api/ranking?modes='+ms.join(',')).then(r=>{Object.assign(netRank,r.rankings||{});if(!$('sd').classList.contains('off'))showSame();else if(!$('title').classList.contains('off'))showTitle(lastHi)}).catch(()=>{})}
+function fetchRanks(ks){if(!RANK_API)return;   // ks は種類のキー（NEXT 5 は末尾 _n）
+  api('/api/ranking?modes='+ks.join(',')).then(r=>{Object.assign(netRank,r.rankings||{});if(!$('sd').classList.contains('off'))showSame();else if(!$('title').classList.contains('off'))showTitle(lastHi)}).catch(()=>{})}
 let lastHi=-1;
 /* ゲームを始めたら、スコアを送るための引換券をもらう */
 function getTicket(){if(!RANK_API||!S||S.ticket)return;const m=S.mode;
-  api('/api/start',{mode:m}).then(r=>{if(S&&S.mode===m&&r.nonce&&!S.ticket){S.ticket=r.nonce;save()}}).catch(()=>{})}
+  api('/api/start',{mode:m+suf()}).then(r=>{if(S&&S.mode===m&&r.nonce&&!S.ticket){S.ticket=r.nonce;save()}}).catch(()=>{})}
 /* スコアを送る（登録した人だけ）。結果は { ok, rank, inTop } か { ok:false, error } */
 function sendScore(res){const me=meGet();if(!RANK_API||!me)return Promise.resolve(null);
   if(!res.ticket)return Promise.resolve({ok:false,error:'ticket'});
@@ -737,7 +772,7 @@ function nameEntry(res,after,val=''){
   $('nOk').onclick=async()=>{const v=cleanName(inp.value),e=check();if(e){$('ne').textContent=errText(e);return}
     // 8つのランキング（最大80人）の名前と比べ、同じ名前があれば注意だけ出す（登録はできる）
     $('nOk').disabled=true;let names=[];
-    try{const r=await api('/api/ranking?modes='+Object.keys(MODES).join(','));names=Object.values(r.rankings||{}).flat().map(x=>x.name)}catch(err){}
+    try{const r=await api('/api/ranking?modes='+Object.keys(MODES).flatMap(k=>[k,k+'_n']).join(','));names=Object.values(r.rankings||{}).flat().map(x=>x.name)}catch(err){}
     const key=t=>t.normalize('NFKC').toLowerCase();
     if(names.some(n=>key(n)===key(v))){
       openModal(`<p class="jp"><span class="nmBig">${esc(v)}</span>${tx('dup1')}<br>${tx('dup2')}</p>
@@ -762,6 +797,7 @@ ja:{help:'遊び方',close:'閉じる',
   kinds:'■ ゲームの種類',
   single:'トランプ1組52枚とジョーカー3枚、合わせて55枚。11回の役で使い切れます。',
   double:'トランプ2組104枚とジョーカー6枚、合わせて110枚。22回の役で使い切れます。',
+  next5:'トップの「NEXT 5」のボタンで始めると、次に出てくる5枚が盤面の右に見えます。一番下のカードから順に出てきます。「CLASSIC」は見えないふつうのゲームです。SAME DECK は、いつも次の5枚が見えます。ランキングと途中のゲームは別々です。',
   same:'カードがいつも同じ順で出てくるステージです。くり返し遊んで、いちばん良い取り方を探しましょう。',
   link:'■ つなぐ',
   link1:'4×4 の盤面のカードを指でなぞり、<b>5枚</b>つなげて離すと役になります。縦・横・斜めにつながります。なぞった道を戻ると取り消せます。5枚未満で離すと取り消しです。',
@@ -782,6 +818,7 @@ en:{help:'HOW TO PLAY',close:'Close',
   kinds:'■ GAME TYPES',
   single:'One deck of 52 cards plus 3 jokers: 55 cards in all. Eleven hands use them up exactly.',
   double:'Two decks (104 cards) plus 6 jokers: 110 cards in all. Twenty-two hands use them up exactly.',
+  next5:'Start with a NEXT 5 button on the top screen to see the next 5 cards to the right of the board; the bottom one comes out first. CLASSIC is the normal game without them. SAME DECK always shows the next 5 cards. Rankings and games in progress are kept separately.',
   same:'Stages where the cards always come out in the same order. Play them again and again to find the best way through.',
   link:'■ CONNECT',
   link1:'Trace <b>5 cards</b> on the 4×4 board with your finger and let go to make a hand. Cards connect vertically, horizontally and diagonally. Trace back to undo. Letting go with fewer than 5 cards cancels.',
@@ -802,6 +839,7 @@ ko:{help:'게임 방법',close:'닫기',
   kinds:'■ 게임 종류',
   single:'트럼프 1벌 52장과 조커 3장, 모두 55장. 족보 11번으로 딱 맞게 다 씁니다.',
   double:'트럼프 2벌 104장과 조커 6장, 모두 110장. 족보 22번으로 딱 맞게 다 씁니다.',
+  next5:'첫 화면의 NEXT 5 버튼으로 시작하면 다음에 나올 5장이 판 오른쪽에 보입니다. 맨 아래 카드부터 차례로 나옵니다. CLASSIC는 보이지 않는 보통 게임입니다. SAME DECK은 항상 다음 5장이 보입니다. 랭킹과 진행 중인 게임은 따로 남습니다.',
   same:'카드가 항상 같은 순서로 나오는 스테이지입니다. 여러 번 플레이하며 가장 좋은 방법을 찾아보세요.',
   link:'■ 연결하기',
   link1:'4×4 판의 카드를 손가락으로 따라 그어 <b>5장</b>을 연결하고 손을 떼면 족보가 됩니다. 세로·가로·대각선으로 연결됩니다. 지나온 길을 되돌아가면 취소됩니다. 5장 미만에서 손을 떼면 취소됩니다.',
@@ -823,7 +861,7 @@ function showHelp(){
   const H=k=>`<div class="hh">${tx(k)}</div>`,R=t=>`<div class="row">${t}</div>`;
   openModal(`<h2 class="hhead">${tx('help')}<button class="xbtn" id="cl" aria-label="${tx('close')}">×</button></h2>
 ${H('goal')}${R(tx('goalT'))}
-${H('kinds')}${R('<b>SINGLE</b>：'+tx('single'))}${R('<b>DOUBLE</b>：'+tx('double'))}${R('<b>SAME DECK</b>：'+tx('same'))}
+${H('kinds')}${R('<b>SINGLE</b>：'+tx('single'))}${R('<b>DOUBLE</b>：'+tx('double'))}${R('<b>SAME DECK</b>：'+tx('same'))}${R('<b>NEXT 5</b>：'+tx('next5'))}
 ${H('link')}${R(tx('link1'))}${R(tx('link2'))}
 ${H('joker')}${R(tx('jokerT'))}
 ${H('end')}${R(tx('end1'))}${R(tx('end2'))}
@@ -844,7 +882,7 @@ function openMenu(){
     if(n>0){rb.disabled=true;rb.classList.add('wait');rb.textContent=`RETRY (${n}s)`;setTimeout(tickR,250)}
     else{rb.disabled=false;rb.classList.remove('wait');rb.textContent='RETRY'}};
   tickR();
-  rb.onclick=()=>{if(left()>0)return;const m=S.mode;ls.del(saveKey(m));closeModal();audioReset();SE.start();newGame(m)};
+  rb.onclick=()=>{if(left()>0)return;const m=S.mode;ls.del(saveKey(m));closeModal();audioFresh();SE.start();newGame(m)};
   $('mMan').onclick=showHelp;
   // 言語：押すと3つから選べる（英語の言語名で表示）
   $('mLang').onclick=()=>{openModal(Object.keys(LANG_NAME).map(k=>`<button class="choice c${k===LANG?' on':''}" data-l="${k}">${LANG_NAME[k]}</button>`).join(''),'menu');
@@ -900,10 +938,12 @@ function bestScore(){return (getRank(S.mode)[0]||{}).score||0}
 function addRank(e){const m=S.mode,a=getRank(m);a.push(e);a.sort((x,y)=>y.score-x.score);const top=a.slice(0,10);ls.set(rankKey(m),JSON.stringify(top));return top.indexOf(e)}
 const MODEKEY='chainpoker_mode_v1';let lastMode=ls.get(MODEKEY)||'single';if(!MODES[lastMode])lastMode='single';let rkMode=MODES[lastMode].sd?'single':lastMode;   // 起動時はいつもトップ
 /* ランキング表：いくつかの種類を横に並べて同時に出す。hm/hi は今入った記録（光らせる） */
-function rankCols(el,ms,labels,hm,hi){
+const keyRank=k=>{const n=k.endsWith('_n'),b=n?k.slice(0,-2):k;return (b==='single'?RANK:RANK+'_'+b)+(n?'_n':'')};
+const getRankK=k=>{try{const a=JSON.parse(ls.get(keyRank(k))||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+function rankCols(el,ms,labels,hm,hi){   // ms・hm は種類のキー（NEXT 5 は末尾 _n）
   el.classList.toggle('three',ms.length>2);
   // オンラインの順位表があればそれ（名前つき）、なければこの端末の記録
-  const me=meGet(),on=ms.map(m=>RANK_API&&netRank[m]),R=ms.map((m,k)=>on[k]||getRank(m));let rows='';
+  const me=meGet(),on=ms.map(m=>RANK_API&&netRank[m]),R=ms.map((m,k)=>on[k]||getRankK(m));let rows='';
   const cell=(e,k,i)=>{if(!e)return '<td>---</td>';
     if(!on[k])return `<td class="${ms[k]===hm&&i===hi?'hi':''}">${e.score}</td>`;
     return `<td class="${me&&e.name===me.name?'me':''}"><div class="nmc"><span>${esc(e.name)}</span><b>${e.score}</b></div></td>`};
@@ -917,7 +957,7 @@ function fitScreen(sc){
   const fits=()=>sc.scrollHeight<=sc.clientHeight+1;
   if(fits())return;
   // 1) 開始ボタンを正方形から横長に（横2：縦1まで）
-  for(let a=1.05;a<=2.001;a+=.05){sc.style.setProperty('--ar',a.toFixed(2));if(fits())return}
+  for(let a=1.55;a<=2.001;a+=.05){sc.style.setProperty('--ar',a.toFixed(2));if(fits())return}   // ボタンは横3：縦2 から、横2：縦1 まで
   // 2) それでも入らなければ、ランキングの表を縮めてドラッグでスクロール
   if(box){const over=sc.scrollHeight-sc.clientHeight;box.style.maxHeight=Math.max(60,box.clientHeight-over-2)+'px';box.classList.add('drag')}
   if(fits())return;
@@ -930,15 +970,36 @@ document.querySelectorAll('.rkScroll').forEach(el=>{let y0=null,t0=0;
   el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!el.classList.contains('drag'))return;y0=e.clientY;t0=el.scrollTop;try{el.setPointerCapture(e.pointerId)}catch(_){}});
   el.addEventListener('pointermove',e=>{if(y0!==null)el.scrollTop=t0-(e.clientY-y0)});
   const up=()=>{y0=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
-window.addEventListener('resize',()=>{fitScreen($('title'));fitScreen($('sd'))});
+/* 大きな画面（PC）では、縦に収まる範囲で全体を拡大する。スマホでは 1 のまま */
+function pcZoom(){
+  const R=document.documentElement,st=(k,v)=>R.style.setProperty(k,v);
+  // ゲーム画面：横長の大きな画面なら左右2列。そうでなければ縦1列のまま、縦に入る範囲で拡大
+  const wide=innerWidth>=900&&innerWidth/innerHeight>=1.25;R.classList.toggle('wide',wide);
+  if(wide){const bw=Math.min(innerHeight-40,innerWidth*.6);st('--bw',Math.round(bw)+'px');
+    st('--zr',Math.max(1,Math.min(1.7,(innerWidth-bw-64-36)/470)).toFixed(3));st('--za',1)}
+  else{st('--za',1);const h=$('app').scrollHeight;st('--za',Math.max(1,Math.min(1.9,(innerHeight-8)/h,innerWidth/560)).toFixed(3))}
+  // タイトル・DECK メニュー：中身の高さが画面に入る範囲で拡大
+  st('--z',1);const t=$('title'),off=t.classList.contains('off');if(off)t.classList.remove('off');
+  ['--ar','--gp','--hz'].forEach(v=>t.style.removeProperty(v));const bx=t.querySelector('.rkScroll');if(bx)bx.style.maxHeight='';   // 収める調整を外して、もとの高さを測る
+  const kids=[...t.children].filter(e=>getComputedStyle(e).position!=='absolute'),gap=22,hh=kids.reduce((a,e)=>a+e.offsetHeight,0)+gap*(kids.length-1)+32;
+  if(off)t.classList.add('off');
+  st('--z',Math.max(1,Math.min(1.8,(innerHeight-8)/hh,innerWidth/560)).toFixed(3));
+}
+window.addEventListener('resize',()=>{pcZoom();fitScreen($('title'));fitScreen($('sd'))});
+let rkTab='single';
+document.querySelectorAll('#tTabs button').forEach(b=>b.onclick=()=>{rkTab=b.dataset.m;rkMode=rkTab;showTitle()});
 function showTitle(hi=-1){
   if(MODES[rkMode].sd){showSame(hi);return}   // SAME DECK のゲームの後は専用メニューへ
   $('sd').classList.add('off');
   // 途中のゲームがある種類は START ではなく CONTINUE
-  document.querySelectorAll('#tModes .mode').forEach(b=>{const c=!!ls.get(saveKey(b.dataset.m)),sm=b.querySelector('small');sm.textContent=c?'CONTINUE':'START';sm.classList.toggle('cont',c)});
-  lastHi=hi;rankCols($('rank'),['single','double'],['SINGLE','DOUBLE'],rkMode,hi);
-  $('title').classList.remove('off');fitScreen($('title'));
-  if(RANK_API&&!showTitle.busy){showTitle.busy=1;setTimeout(()=>showTitle.busy=0,3000);fetchRanks(['single','double'])}
+  // 途中のゲームがあるボタンには CONTINUE
+  document.querySelectorAll('#tModes .mode').forEach(b=>{let i=b.querySelector('i');if(ls.get(SAVE+'_'+b.dataset.m+(b.dataset.n==='1'?'_n':''))){if(!i){i=document.createElement('i');i.textContent='CONTINUE';b.appendChild(i)}}else if(i)i.remove()});
+  // ランキング：SINGLE / DOUBLE のタブで、NEXT 5 と CLASSIC の2列を同時に
+  if(rkMode==='single'||rkMode==='double')rkTab=rkMode;
+  document.querySelectorAll('#tTabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===rkTab));
+  lastHi=hi;rankCols($('rank'),[rkTab+'_n',rkTab],['NEXT 5','CLASSIC'],rkMode+suf(),hi);
+  $('title').classList.remove('off');pcZoom();fitScreen($('title'));
+  if(RANK_API&&!showTitle.busy){showTitle.busy=1;setTimeout(()=>showTitle.busy=0,3000);fetchRanks(['single_n','single','double_n','double'])}
 }
 function hideTitle(){$('title').classList.add('off');$('sd').classList.add('off')}
 /* SAME DECK 専用メニュー */
@@ -952,13 +1013,15 @@ function showSame(hi=-1){
   const set=MODES[sdMode].sd,ms=SD.filter(m=>MODES[m].sd===set);   // SINGLE の3つ、または DOUBLE の3つを同時に
   document.querySelectorAll('#sdTabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===set));
   rankCols($('sdRank'),ms,ms.map(m=>STG[MODES[m].no]),sdMode,hi);
-  document.querySelectorAll('#sdBtns .mode').forEach(b=>{let i=b.querySelector('i');if(ls.get(saveKey(b.dataset.m))){if(!i){i=document.createElement('i');i.textContent='CONTINUE';b.appendChild(i)}}else if(i)i.remove()});
+  document.querySelectorAll('#sdBtns .mode').forEach(b=>{let i=b.querySelector('i');if(ls.get(SAVE+'_'+b.dataset.m)){if(!i){i=document.createElement('i');i.textContent='CONTINUE';b.appendChild(i)}}else if(i)i.remove()});
   $('title').classList.add('off');$('sd').classList.remove('off');fitScreen($('sd'));
   if(RANK_API&&!showSame.busy){showSame.busy=1;setTimeout(()=>showSame.busy=0,3000);fetchRanks(ms)}
 }
 $('tSame').onclick=()=>{sdMode=MODES[lastMode].sd?lastMode:'fixed';rkMode=sdMode;showSame()};
 $('sdBack').onclick=()=>{rkMode='single';showTitle()};
-document.querySelectorAll('#tModes .mode,#sdBtns .mode').forEach(b=>b.onclick=()=>{const m=b.dataset.m;audioReset();
+document.querySelectorAll('#tModes .mode,#sdBtns .mode').forEach(b=>b.onclick=()=>{const m=b.dataset.m;audioFresh();
+  if(b.dataset.n){NEXT=b.dataset.n==='1';ls.set('chainpoker_next',NEXT?'1':'0')}   // トップのボタンは NEXT 5 か CLASSIC かが決まっている
+  else NEXT=false;   // SAME DECK：表示はいつも NEXT 5 だが、記録はこれまでの（_n なしの）ものを使う
   if(load(m)){lastMode=m;ls.set(MODEKEY,m);path=[];hideTitle();hud();idleInfo();getTicket();addFloat(1.5,1.5,'CONTINUE','#ddd',true,1.5);SE.click();return}   // 途中のゲームがあれば続きから
   SE.start();hideTitle();newGame(m)});
 $('tHelp').onclick=()=>showHelp();
@@ -967,7 +1030,47 @@ $('tHelp').onclick=()=>showHelp();
 function fitFont(el,base,min=9){el.style.fontSize=base+'px';let f=base;while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
 function fitTop(){fitFont(document.querySelector('.stat'),29)}
 window.addEventListener('resize',()=>{if(S)fitTop()});
+/* 次に出る5枚（山札の最後から順に出る＝最後の5枚を逆順に） */
+/* NEXT：下（0番）が次に出るカード。出たカードは下へはけ、新しいカードは上から現れる */
+let nextLock=0;
+var nextGen=0;   // load から早く呼ばれても困らないよう var
+function nextClear(){$('nextCards').innerHTML='';nextGen++}
+/* ゲームの始め：NEXT はいったん空、ひと呼吸おいてから5枚が上から1枚ずつ入ってくる（下＝次に出るカードから） */
+var NEXT_INTRO=900,NEXT_INTRO_STEP=110;
+function nextIntro(delay){nextClear();const g=nextGen,s0=S,n0=S.deck.length;nextLock=Date.now()+delay+5*NEXT_INTRO_STEP+300;
+  for(let k=0;k<5;k++)setTimeout(()=>{if(g!==nextGen||S!==s0||!S.next||S.deck.length!==n0)return;   // 途中でカードが出たら、補充の動きに任せる
+    if(S.deck.length<=k)return;   // 山札が5枚より少ないときは、ある分だけ（音も）
+    nextShow(S.deck.slice(-5).reverse().slice(0,k+1))},delay+k*NEXT_INTRO_STEP);
+  setTimeout(()=>{if(g===nextGen&&S===s0)nextRender()},delay+5*NEXT_INTRO_STEP+320)}
+/* NEXT の囲みの幅＝マス1つ分。5マス＋見出しで盤面と同じ高さ（カードの大きさと間隔を盤面にそろえる） */
+/* NEXT：カードは縦長（横＝縦の0.75）。5段＋見出しで盤面と同じ高さ。囲みの幅＝カード1枚＋盤面と同じすきま */
+const NEXT_W=.75,NEXT_GAP=14;
+function nextLayout(){const P=$('play').clientWidth,L=Math.round(Math.max(16,P*.045));
+  const h=Math.floor((P-NEXT_GAP-8-L)/(5+NEXT_W)),x=Math.round(h*NEXT_W)+8,B=P-NEXT_GAP-x;
+  const R=document.documentElement;R.style.setProperty('--nx',x+'px');R.style.setProperty('--nh',h+'px');R.style.setProperty('--nl',(B-5*h)+'px');return h}
+/* 盤面と同じ描き方でカードを1枚描く */
+function nextCardCanvas(c,h){const w=Math.round(h*NEXT_W)+8,k=window.devicePixelRatio||1,el=document.createElement('canvas');el.width=w*k;el.height=h*k;
+  // 盤面と同じ地・文字・スートで、細長いカードを描く（文字とスートの大きさはカードの高さに合わせる）
+  const oc=ctx;ctx=el.getContext('2d');ctx.setTransform(k,0,0,k,0,0);
+  rr(4,4,w-8,h-8,(w-8)*.14);ctx.fillStyle='#fdfbf8';ctx.fill();const cx=w/2,inner=w-8;
+  if(c.j){ctx.font=CARDFONT(inner*.5);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=JOKER;ctx.fillText('JK',cx,h*.31);drawStar(cx,h*.72,inner*.56,STAR)}
+  else{const col=(c.s===1||c.s===2)?RED:BLACK,txt=RANKTXT(c.r);let fs=h*.5;ctx.font=CARDFONT(fs);const tw=ctx.measureText(txt).width;if(tw>inner*.96){fs*=inner*.96/tw;ctx.font=CARDFONT(fs)}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(txt,cx,h*.31);drawSuit(c.s,cx,h*.72,Math.min(h*.38,inner*.64),col)}
+  ctx=oc;el.style.width=w+'px';el.style.height=h+'px';return el}
+function nextShow(q){const box=$('nextCards');if(!S||!S.next)return;
+  const H=nextLayout(),ys=i=>(4-i)*H,have=new Map([...box.children].map(e=>[e.dataset.id,e]));
+  q.forEach((c,i)=>{let e=have.get(String(c.id));
+    if(e)have.delete(String(c.id));
+    else{e=document.createElement('div');e.className='nq';e.dataset.id=c.id;e.appendChild(nextCardCanvas(c,H));e.style.transform=`translateY(${ys(4)-H}px)`;e.style.opacity=0;box.appendChild(e);void e.offsetWidth}
+    e.classList.toggle('first',i===0);e.style.transform=`translateY(${ys(i)}px)`;e.style.opacity=1});
+  have.forEach(e=>{e.style.transform=`translateY(${ys(0)+H}px)`;e.style.opacity=0;setTimeout(()=>e.remove(),300)});   // はけたカード
+}
+window.addEventListener('resize',()=>{if(S&&S.next&&Date.now()>=nextLock){nextClear();nextShow(S.deck.slice(-5).reverse())}});
+function nextRender(){const el=$('next');const on=!!(S&&S.next);el.classList.toggle('on',on);if(!on)return;
+  if(Date.now()<nextLock)return;   // 補充の動きの途中は、その動きに任せる
+  nextShow(S.deck.slice(-5).reverse())}
 function hud(){
+  nextRender();
   $('score').textContent=S.score;$('hand').textContent=S.hands.length;$('deck').textContent=S.deck.length;
   if($('log').childElementCount!==(S.log||[]).length)logRender();
   else if(window.sbUpdate)requestAnimationFrame(sbUpdate);
@@ -981,8 +1084,8 @@ function save(){
 }
 function load(m){
   const s=ls.get(saveKey(m));if(!s)return false;
-  try{const o=JSON.parse(s);S={ticket:o.ticket||null,started:o.started||0,mode:m,score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
-    S.board.forEach(col=>col.forEach(t=>{if(t){t.id=uid++;t.dy=0}}));return true}catch(e){return false}
+  try{const o=JSON.parse(s);S={ticket:o.ticket||null,started:o.started||0,mode:m,next:NEXT||!!MODES[m].sd,score:o.score,deck:o.deck,hands:o.hands,log:o.log||[],board:o.board};
+    S.board.forEach(col=>col.forEach(t=>{if(t){t.id=uid++;t.dy=0}}));S.deck.forEach(c=>c.id=uid++);nextIntro(400);return true}catch(e){return false}
 }
 
 /* ---------- drawing ---------- */
@@ -1030,7 +1133,7 @@ function drawCard(t,px,py,sel){
     let fs=cs*.511;ctx.font=CARDFONT(fs);
     const w=ctx.measureText(txt).width;if(w>cs*.88){fs*=cs*.88/w;ctx.font=CARDFONT(fs)}
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(txt,cx,py+cs*.32);
-    drawSuit(t.s,cx,py+cs*.715,cs*.336,col);
+    drawSuit(t.s,cx,py+cs*.72,cs*.38,col);
   }
   if(t.glow){rr(px+4,py+4,cs-8,cs-8,cs*.12);ctx.fillStyle='rgba(255,230,120,.35)';ctx.fill()}
 }
@@ -1128,9 +1231,9 @@ function titleCards(){
 }
 titleCards();   // すぐに出し、フォントが読み込めたら描き直す
 if(document.fonts)document.fonts.load('700 40px Mont').then(titleCards,()=>{});
-resize();ptRender();
+resize();ptRender();pcZoom();resize();
 // 前の形（1つだけ）の途中データを、その種類の場所へ移す
-{const o=ls.get(SAVE);if(o){try{const m=JSON.parse(o).mode||'single';if(MODES[m]&&!ls.get(saveKey(m)))ls.set(saveKey(m),o)}catch(e){}ls.del(SAVE)}}
+{const o=ls.get(SAVE);if(o){try{const m=JSON.parse(o).mode||'single';if(MODES[m]&&!ls.get(SAVE+'_'+m))ls.set(SAVE+'_'+m,o)}catch(e){}ls.del(SAVE)}}
 showTitle();setMute(muted);
 requestAnimationFrame(frame);
 })();

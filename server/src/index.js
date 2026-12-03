@@ -7,6 +7,7 @@
 
 // 種類ごとの役の最大数（山札の枚数 / 5）。ゲームの MODES と同じ
 const MODES = { single: 11, double: 22, fixed: 11, sd_s2: 11, sd_s3: 11, sd_d1: 22, sd_d2: 22, sd_d3: 22 };
+for (const k of Object.keys(MODES)) MODES[k + '_n'] = MODES[k];   // NEXT 5（次の5枚が見える）は別のランキング
 const POINTS = [10, 30, 80, 150, 250, 400, 600, 1000, 2000, 3000, 5000];   // HIGH CARD … FIVE CARD
 const CLEAR_BONUS = 1000;
 const TOP = 10;
@@ -92,7 +93,7 @@ async function handle(request, env) {
   if (request.method === 'POST') { try { body = await request.json(); } catch (e) { return json({ error: 'bad-json' }, 400); } }
 
   if (path === '/api/ranking' && request.method === 'GET') {
-    const modes = (url.searchParams.get('modes') || 'single').split(',').filter(m => MODES[m]).slice(0, 8);
+    const modes = (url.searchParams.get('modes') || 'single').split(',').filter(m => MODES[m]).slice(0, 16);
     const out = {};
     for (const m of modes) out[m] = await ranking(env, m);
     return json({ rankings: out });
