@@ -81,6 +81,7 @@ html.wide header,html.wide #info,html.wide #bottom{grid-column:2;zoom:var(--zr,1
 #info b{color:var(--text)}
 #info .pt{color:var(--gold)}
 #box.menu{max-width:300px}
+#box,#appsBox{zoom:var(--zm,1)}   /* PC など大きな画面では、メニュー・結果・説明の枠も拡大 */
 #box.menu .choice.wait{color:rgba(247,240,226,.35);cursor:default}
 #box.menu .choice.wait:hover{background:var(--panel)}
 #box.menu .choice.on{background:var(--hi);color:var(--gold)}
@@ -128,7 +129,7 @@ button:hover{background:var(--hi)}
 button.seBtn.off{color:rgba(247,240,226,.35)}
 #ov{position:fixed;inset:0;background:rgba(20,3,5,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #ov.on{display:flex}
-#box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+#box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:420px;width:100%;max-height:calc(90vh / var(--zm,1));overflow:auto}
 #box h2{margin:0 0 12px;font-size:20px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 .choice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;margin:8px 0;padding:10px 12px;font-size:17px;font-weight:bold}
 .choice.c{justify-content:center}
@@ -978,6 +979,8 @@ function pcZoom(){
   if(wide){const bw=Math.min(innerHeight-40,innerWidth*.6);st('--bw',Math.round(bw)+'px');
     st('--zr',Math.max(1,Math.min(1.7,(innerWidth-bw-64-36)/470)).toFixed(3));st('--za',1)}
   else{st('--za',1);const h=$('app').scrollHeight;st('--za',Math.max(1,Math.min(1.9,(innerHeight-8)/h,innerWidth/560)).toFixed(3))}
+  // メニュー・結果・説明などの枠：大きな画面ほど拡大（スマホは等倍）
+  st('--zm',Math.max(1,Math.min(1.8,innerHeight/560,innerWidth/480)).toFixed(3));
   // タイトル・DECK メニュー：中身の高さが画面に入る範囲で拡大
   st('--z',1);const t=$('title'),off=t.classList.contains('off');if(off)t.classList.remove('off');
   ['--ar','--gp','--hz'].forEach(v=>t.style.removeProperty(v));const bx=t.querySelector('.rkScroll');if(bx)bx.style.maxHeight='';   // 収める調整を外して、もとの高さを測る
