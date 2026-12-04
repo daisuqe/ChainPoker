@@ -113,8 +113,8 @@ html.wide header,html.wide #info,html.wide #bottom{grid-column:2;zoom:var(--zr,1
 #next.on{display:flex}
 #next .lh{height:var(--nl,18px);display:flex;align-items:center;justify-content:center;font-size:calc(var(--nl,18px)*.62);letter-spacing:.12em;color:var(--gold)}
 #next .nc{position:relative;flex:1;width:100%;overflow:hidden}
-#next .nq{position:absolute;left:0;top:0;width:var(--nx,60px);height:var(--nh,60px);transition:transform .28s ease-out,opacity .28s ease-out}
-#next .nq canvas{width:100%;height:100%;display:block}
+#next .nq{position:absolute;left:0;top:0;width:var(--nx,60px);height:var(--nh,60px);transition:transform .28s ease-out,opacity .28s ease-out;will-change:transform,opacity;backface-visibility:hidden}
+#next .nq img{width:100%;height:100%;display:block;pointer-events:none;user-select:none;-webkit-user-select:none}
 #next .nq.first::after{content:"";position:absolute;inset:3px;border:3px solid var(--gold);border-radius:12%;pointer-events:none}
 /* NEXT 5 の切り替えボタン：ON は金色 */
 #log .mc{width:min(28px,4.8vw);height:min(38px,6.8vw);background:#fdfbf8;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(14px,2.9vw);line-height:1;color:#16110f;flex:none}
@@ -1049,15 +1049,19 @@ function nextLayout(){const P=$('play').clientWidth,L=Math.round(Math.max(16,P*.
   const h=Math.floor((P-NEXT_GAP-8-L)/(5+NEXT_W)),x=Math.round(h*NEXT_W)+8,B=P-NEXT_GAP-x;
   const R=document.documentElement;R.style.setProperty('--nx',x+'px');R.style.setProperty('--nh',h+'px');R.style.setProperty('--nl',(B-5*h)+'px');return h}
 /* 盤面と同じ描き方でカードを1枚描く */
-function nextCardCanvas(c,h){const w=Math.round(h*NEXT_W)+8,k=window.devicePixelRatio||1,el=document.createElement('canvas');el.width=w*k;el.height=h*k;
+function nextCardCanvas(c,h){const w=Math.round(h*NEXT_W)+8,k=window.devicePixelRatio||1,el=document.createElement('canvas');el.width=Math.round(w*k);el.height=Math.round(h*k);
   // 盤面と同じ地・文字・スートで、細長いカードを描く（文字とスートの大きさはカードの高さに合わせる）
   const oc=ctx;ctx=el.getContext('2d');ctx.setTransform(k,0,0,k,0,0);
   rr(4,4,w-8,h-8,(w-8)*.14);ctx.fillStyle='#fdfbf8';ctx.fill();const cx=w/2,inner=w-8;
   if(c.j){ctx.font=CARDFONT(inner*.5);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=JOKER;ctx.fillText('JK',cx,h*.31);drawStar(cx,h*.72,inner*.56,STAR)}
   else{const col=(c.s===1||c.s===2)?RED:BLACK,txt=RANKTXT(c.r);let fs=h*.5;ctx.font=CARDFONT(fs);const tw=ctx.measureText(txt).width;if(tw>inner*.96){fs*=inner*.96/tw;ctx.font=CARDFONT(fs)}
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(txt,cx,h*.31);drawSuit(c.s,cx,h*.72,Math.min(h*.38,inner*.64),col)}
-  ctx=oc;el.style.width=w+'px';el.style.height=h+'px';return el}
+  ctx=oc;
+  // 描いた絵はふつうの画像にして並べる（canvas を動かすと、Android などで止まった瞬間に消えることがあるため）
+  const img=new Image();img.src=el.toDataURL();img.alt='';img.draggable=false;img.style.width=w+'px';img.style.height=h+'px';return img}
+let nextW=0;   // NEXT を描いたときの盤面の幅。変わったときだけカードを描き直す
 function nextShow(q){const box=$('nextCards');if(!S||!S.next)return;
+  const pw=$('play').clientWidth;if(pw!==nextW){box.innerHTML='';nextW=pw}
   const H=nextLayout(),ys=i=>(4-i)*H,have=new Map([...box.children].map(e=>[e.dataset.id,e]));
   q.forEach((c,i)=>{let e=have.get(String(c.id));
     if(e)have.delete(String(c.id));
@@ -1065,7 +1069,8 @@ function nextShow(q){const box=$('nextCards');if(!S||!S.next)return;
     e.classList.toggle('first',i===0);e.style.transform=`translateY(${ys(i)}px)`;e.style.opacity=1});
   have.forEach(e=>{e.style.transform=`translateY(${ys(0)+H}px)`;e.style.opacity=0;setTimeout(()=>e.remove(),300)});   // はけたカード
 }
-window.addEventListener('resize',()=>{if(S&&S.next&&Date.now()>=nextLock){nextClear();nextShow(S.deck.slice(-5).reverse())}});
+// 作り直すのは、盤面の幅が本当に変わったときだけ（Android はアドレスバーの出し入れでも resize が何度も来る）
+window.addEventListener('resize',()=>{if(S&&S.next&&Date.now()>=nextLock&&$('play').clientWidth!==nextW)nextShow(S.deck.slice(-5).reverse())});
 function nextRender(){const el=$('next');const on=!!(S&&S.next);el.classList.toggle('on',on);if(!on)return;
   if(Date.now()<nextLock)return;   // 補充の動きの途中は、その動きに任せる
   nextShow(S.deck.slice(-5).reverse())}
