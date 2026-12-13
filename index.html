@@ -669,7 +669,7 @@ function endGame(){
   hud();
   const rk=addRank({score:S.score});
   // オンライン：登録した人はスコアを送る（結果画面の集計のあいだに届く）
-  const res={mode:S.mode+suf(),hands:S.hands.slice(),ticket:S.ticket,net:null,sending:!!(RANK_API&&meGet())};
+  const res={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),mode:S.mode+suf(),hands:S.hands.slice(),ticket:S.ticket,net:null,sending:!!(RANK_API&&meGet())};
   S.result=res;if(res.sending)sendScore(res).then(r=>{res.net=r;res.sending=false;if(res.show)res.show()});
   setTimeout(()=>{phase=null;showResult(clear,left,rk)},2000);
 }
@@ -721,7 +721,10 @@ function meGet(){let v=null;try{v=JSON.parse(ls.get(ME_KEY))}catch(e){}
   return v&&v.name?v:null}
 function meSet(v){ls.set(ME_KEY,JSON.stringify(v));try{document.cookie=`${ME_KEY}=${encodeURIComponent(JSON.stringify(v))}; max-age=${400*86400}; path=/; SameSite=Lax`+(location.protocol==='https:'?'; Secure':'')}catch(e){}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
-function api(path,body){return fetch(RANK_API+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}).then(r=>r.json())}
+function api(path,body){
+  if(navigator.onLine===false)return Promise.reject(new Error('offline'));   // オフラインなら待たずに失敗
+  const ac=window.AbortController?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),8000):0;   // 電波が弱いときは8秒であきらめる
+  return fetch(RANK_API+path,Object.assign(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{},ac?{signal:ac.signal}:{})).then(r=>r.json()).finally(()=>clearTimeout(t))}
 /* 見た目の文字数（どの言語でも1文字は1文字） */
 const gCount=t=>{try{return [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t)].length}catch(e){return [...t].length}};
 const cleanName=t=>String(t||'').normalize('NFC').replace(/\s+/g,' ').trim();
@@ -731,14 +734,52 @@ function fetchRanks(ks){if(!RANK_API)return;   // ks は種類のキー（NEXT 5
   api('/api/ranking?modes='+ks.join(',')).then(r=>{Object.assign(netRank,r.rankings||{});if(!$('sd').classList.contains('off'))showSame();else if(!$('title').classList.contains('off'))showTitle(lastHi)}).catch(()=>{})}
 let lastHi=-1;
 /* ゲームを始めたら、スコアを送るための引換券をもらう */
-function getTicket(){if(!RANK_API||!S||S.ticket)return;const m=S.mode;
-  api('/api/start',{mode:m+suf()}).then(r=>{if(S&&S.mode===m&&r.nonce&&!S.ticket){S.ticket=r.nonce;save()}}).catch(()=>{})}
+function getTicket(){if(!RANK_API||!S||S.ticket)return;const m=S.mode,k=m+suf();
+  const t=poolTake(k);if(t){S.ticket=t;save();poolFill(k);return}   // 予備があればそれを使う（オフラインでも）
+  api('/api/start',{mode:k}).then(r=>{if(S&&S.mode===m&&r.nonce&&!S.ticket){S.ticket=r.nonce;save()}}).catch(()=>{}).then(()=>poolFill(k))}
+/* ---------- オフライン対応 ----------
+   ・引換券の予備：種類ごとに1枚、端末にとっておく（サーバーの引換券は30日有効。25日で取りかえる）
+   ・送れなかった記録：端末に残し、つながったときに送る（起動・タイトル・DECK メニュー・ゲームの終わり・オンラインに戻ったとき）
+   ・送れていない自分の記録は、ランキングの表にも入れて見せる */
+const POOL_KEY='chainpoker_tickets_v1',PEND_KEY='chainpoker_pending_v1',POOL_AGE=25*86400e3;
+const POOL_MODES=['single','single_n','double','double_n','fixed','sd_s2','sd_s3','sd_d1','sd_d2','sd_d3'];   // SAME DECK は _n なしのキー
+const jget=(k,d)=>{try{const v=JSON.parse(ls.get(k));return v==null?d:v}catch(e){return d}};
+function poolTake(k){const p=jget(POOL_KEY,{}),t=p[k];if(!t)return null;delete p[k];ls.set(POOL_KEY,JSON.stringify(p));return Date.now()-t.at<POOL_AGE?t.nonce:null}
+function poolFill(k){if(!RANK_API)return Promise.resolve();const p=jget(POOL_KEY,{});if(p[k]&&Date.now()-p[k].at<POOL_AGE)return Promise.resolve();
+  return api('/api/start',{mode:k}).then(r=>{if(r&&r.nonce){const q=jget(POOL_KEY,{});q[k]={nonce:r.nonce,at:Date.now()};ls.set(POOL_KEY,JSON.stringify(q))}}).catch(()=>{})}
+const pendGet=()=>{const a=jget(PEND_KEY,[]);return Array.isArray(a)?a:[]},pendSet=a=>ls.set(PEND_KEY,JSON.stringify(a));
+const handsScore=(m,h)=>h.reduce((a,x)=>a+HANDS[x][1],0)+(h.length===totalHands(m.replace(/_n$/,''))?CLEAR_BONUS:0);
+function pendAdd(res){const a=pendGet();if(a.some(e=>e.id===res.id))return;
+  a.push({id:res.id,mode:res.mode,hands:res.hands,ticket:res.ticket||null,tAt:res.ticket?0:null,score:handsScore(res.mode,res.hands)});pendSet(a.slice(-40))}
+/* 送れなかった記録を順に送る。引換券がないものは、つながったときにもらい、役の数に見合う時間（サーバーの決まり）がたってから送る */
+let syncing=false,syncTimer=0;
+async function syncPending(){
+  if(!RANK_API||syncing||navigator.onLine===false)return;const me=meGet();if(!me)return;
+  syncing=true;let sent=false,wait=0;
+  try{for(const e of pendGet()){
+    if(!e.ticket){let r;try{r=await api('/api/start',{mode:e.mode})}catch(err){break}
+      if(!r||!r.nonce)break;const a=pendGet(),x=a.find(y=>y.id===e.id);if(!x)continue;x.ticket=r.nonce;x.tAt=Date.now();pendSet(a);e.ticket=x.ticket;e.tAt=x.tAt}
+    if(e.tAt){const need=e.hands.length*2000+1500-(Date.now()-e.tAt);if(need>0){wait=Math.max(wait,need);continue}}
+    let r;try{r=await api('/api/score',{name:me.name,nonce:e.ticket,mode:e.mode,hands:e.hands})}catch(err){break}
+    if(r&&r.error==='rate')break;
+    if(r&&r.error==='ticket'&&!e.tAt){const a=pendGet(),x=a.find(y=>y.id===e.id);if(x){x.ticket=null;x.tAt=null;pendSet(a)}continue}   // 予備の引換券が使えなかった：次は新しくもらう
+    pendSet(pendGet().filter(y=>y.id!==e.id));if(r&&r.ok)sent=true}
+  }finally{syncing=false}
+  if(wait){clearTimeout(syncTimer);syncTimer=setTimeout(syncPending,wait)}
+  if(sent)refreshRanks()}
+/* サーバーとそろえる：送れなかった記録を送り、引換券の予備を足し、表を取り直す */
+function syncAll(){if(!RANK_API||navigator.onLine===false)return;syncPending();
+  (async()=>{for(const k of POOL_MODES)await poolFill(k)})()}
+function refreshRanks(){showTitle.busy=0;showSame.busy=0;if(!$('sd').classList.contains('off'))showSame();else if(!$('title').classList.contains('off'))showTitle(lastHi)}
+window.addEventListener('online',syncAll);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAll()});
 /* スコアを送る（登録した人だけ）。結果は { ok, rank, inTop } か { ok:false, error } */
 function sendScore(res){const me=meGet();if(!RANK_API||!me)return Promise.resolve(null);
-  if(!res.ticket)return Promise.resolve({ok:false,error:'ticket'});
-  return api('/api/score',{name:me.name,nonce:res.ticket,mode:res.mode,hands:res.hands}).catch(()=>({ok:false,error:'net'}))}
+  const later=()=>{pendAdd(res);setTimeout(syncPending,500);return {ok:false,error:'later'}};   // 端末に残して、つながったら送る
+  if(!res.ticket)return Promise.resolve(later());
+  return api('/api/score',{name:me.name,nonce:res.ticket,mode:res.mode,hands:res.hands}).then(r=>r&&r.error==='rate'?later():r,()=>later())}
 const errText=e=>tx('e_'+(e||'net'))||tx('e_net');
-function netLine(r){if(!r)return '';if(!r.ok)return tx('sendFail')+'：'+errText(r.error);
+function netLine(r){if(!r)return '';if(r.error==='later')return tx('later');if(!r.ok)return tx('sendFail')+'：'+errText(r.error);
   return r.inTop?`WORLD RANK <b>${r.rank}</b>`:`WORLD RANK <b>${r.rank}</b>`}
 /* 使えない名前（下品・悪意のある言葉）。完全ではなく「なるべく」。サーバーとゲームで同じものを使う
    比べる前に：NFKC・小文字・カタカナ→ひらがな・数字や記号の置きかえ（0→o など）・空白と記号を消す */
@@ -812,7 +853,7 @@ ja:{help:'遊び方',close:'閉じる',
   online:'■ オンラインランキング',onlineT:'ゲームが終わったら、名前（どの言語でも4文字まで）を入れて、みんなのランキングに登録できます。名前はあとから変えられません。登録したあとは、スコアが自動で送られます。ランキングには名前ごとにいちばん良いスコアだけが出ます。別の端末でも同じ名前を入れれば、同じ名前でランキングに載ります。',
   entry:'ランキングに登録',nameTitle:'NAME ENTRY',nameHint:'名前を入れてください（どの言語でも4文字まで）',
   conf1:'でランキングに登録します。',conf2:'（登録した名前は以後変更できません）',conf3:'よろしいですか？',dup1:'さんは既に登録されています。',dup2:'ご本人でない場合は別の名前をつけてください。',dupUse:'この名前で登録',dupBack:'別の名前にする',
-  sending:'送信中…',sendFail:'送信できませんでした',notTop:'ランキング外',
+  sending:'送信中…',later:'オフラインのため、つながったら送ります',sendFail:'送信できませんでした',notTop:'ランキング外',
   e_empty:'名前を入れてください','e_too-long':'4文字までにしてください','e_bad-char':'その文字は使えません','e_bad-word':'その名前は使えません',e_taken:'その名前は使われています',e_rate:'しばらくしてからもう一度',e_ticket:'このゲームはランキングに送れません',e_auth:'名前が確かめられませんでした',e_net:'つながりませんでした'},
 en:{help:'HOW TO PLAY',close:'Close',
   goal:'■ GOAL',goalT:'Connect the cards on the board to make POKER hands.',
@@ -833,7 +874,7 @@ en:{help:'HOW TO PLAY',close:'Close',
   online:'■ ONLINE RANKING',onlineT:'When a game ends, you can enter a name (up to 4 characters, any language) to join the online ranking. The name cannot be changed later. After that, your scores are sent automatically. Only each name’s best score is shown in each ranking. Enter the same name on another device to play under the same name.',
   entry:'ENTER RANKING',nameTitle:'NAME ENTRY',nameHint:'Enter your name (up to 4 characters, any language)',
   conf1:'will be registered in the ranking.',conf2:'(The name cannot be changed later.)',conf3:'Is this OK?',dup1:'is already registered.',dup2:'If this is not you, please choose a different name.',dupUse:'USE THIS NAME',dupBack:'CHOOSE ANOTHER',
-  sending:'Sending…',sendFail:'Could not send',notTop:'Out of ranking',
+  sending:'Sending…',later:'Offline. It will be sent when you are online',sendFail:'Could not send',notTop:'Out of ranking',
   e_empty:'Please enter a name','e_too-long':'Up to 4 characters','e_bad-char':'That character cannot be used','e_bad-word':'That name cannot be used',e_taken:'That name is already taken',e_rate:'Please try again later',e_ticket:'This game cannot be sent to the ranking',e_auth:'Your name could not be confirmed',e_net:'Could not connect'},
 ko:{help:'게임 방법',close:'닫기',
   goal:'■ 목적',goalT:'판 위의 트럼프 카드를 연결해 POKER 족보를 만듭니다.',
@@ -854,7 +895,7 @@ ko:{help:'게임 방법',close:'닫기',
   online:'■ 온라인 랭킹',onlineT:'게임이 끝나면 이름(어느 언어든 4글자까지)을 입력해 모두의 랭킹에 등록할 수 있습니다. 이름은 나중에 바꿀 수 없습니다. 등록한 뒤에는 점수가 자동으로 전송됩니다. 랭킹에는 이름마다 가장 좋은 점수 하나만 나옵니다. 다른 기기에서도 같은 이름을 입력하면 같은 이름으로 랭킹에 올라갑니다.',
   entry:'랭킹에 등록',nameTitle:'NAME ENTRY',nameHint:'이름을 입력하세요 (어느 언어든 4글자까지)',
   conf1:'(으)로 랭킹에 등록합니다.',conf2:'(등록한 이름은 이후 변경할 수 없습니다)',conf3:'괜찮습니까?',dup1:'님은 이미 등록되어 있습니다.',dup2:'본인이 아닌 경우 다른 이름을 정해 주세요.',dupUse:'이 이름으로 등록',dupBack:'다른 이름으로',
-  sending:'전송 중…',sendFail:'전송하지 못했습니다',notTop:'랭킹 밖',
+  sending:'전송 중…',later:'오프라인이라 연결되면 보냅니다',sendFail:'전송하지 못했습니다',notTop:'랭킹 밖',
   e_empty:'이름을 입력하세요','e_too-long':'4글자까지 입력하세요','e_bad-char':'그 문자는 사용할 수 없습니다','e_bad-word':'그 이름은 사용할 수 없습니다',e_taken:'이미 사용 중인 이름입니다',e_rate:'잠시 후 다시 시도하세요',e_ticket:'이 게임은 랭킹에 보낼 수 없습니다',e_auth:'이름을 확인할 수 없습니다',e_net:'연결하지 못했습니다'},
 };
 const tx=k=>{const v=TX[LANG][k];return (v==null?TX.en[k]:v).replace('{B}',CLEAR_BONUS)};
@@ -941,10 +982,14 @@ const MODEKEY='chainpoker_mode_v1';let lastMode=ls.get(MODEKEY)||'single';if(!MO
 /* ランキング表：いくつかの種類を横に並べて同時に出す。hm/hi は今入った記録（光らせる） */
 const keyRank=k=>{const n=k.endsWith('_n'),b=n?k.slice(0,-2):k;return (b==='single'?RANK:RANK+'_'+b)+(n?'_n':'')};
 const getRankK=k=>{try{const a=JSON.parse(ls.get(keyRank(k))||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+/* オンラインの表に、まだ送れていない自分の記録を混ぜる（名前ごとに良いほう1つ） */
+function withPending(list,m,me){const p=me?pendGet().filter(e=>e.mode===m):[];if(!p.length)return list;
+  const best=Math.max(...p.map(e=>e.score)),cur=list.find(e=>e.name===me.name);if(cur&&cur.score>=best)return list;
+  return list.filter(e=>e.name!==me.name).concat([{name:me.name,score:best}]).sort((a,b)=>b.score-a.score).slice(0,10)}
 function rankCols(el,ms,labels,hm,hi){   // ms・hm は種類のキー（NEXT 5 は末尾 _n）
   el.classList.toggle('three',ms.length>2);
   // オンラインの順位表があればそれ（名前つき）、なければこの端末の記録
-  const me=meGet(),on=ms.map(m=>RANK_API&&netRank[m]),R=ms.map((m,k)=>on[k]||getRankK(m));let rows='';
+  const me=meGet(),on=ms.map(m=>RANK_API&&netRank[m]),R=ms.map((m,k)=>on[k]?withPending(on[k],m,me):getRankK(m));let rows='';
   const cell=(e,k,i)=>{if(!e)return '<td>---</td>';
     if(!on[k])return `<td class="${ms[k]===hm&&i===hi?'hi':''}">${e.score}</td>`;
     return `<td class="${me&&e.name===me.name?'me':''}"><div class="nmc"><span>${esc(e.name)}</span><b>${e.score}</b></div></td>`};
@@ -1002,7 +1047,7 @@ function showTitle(hi=-1){
   document.querySelectorAll('#tTabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===rkTab));
   lastHi=hi;rankCols($('rank'),[rkTab+'_n',rkTab],['NEXT 5','CLASSIC'],rkMode+suf(),hi);
   $('title').classList.remove('off');pcZoom();fitScreen($('title'));
-  if(RANK_API&&!showTitle.busy){showTitle.busy=1;setTimeout(()=>showTitle.busy=0,3000);fetchRanks(['single_n','single','double_n','double'])}
+  if(RANK_API&&!showTitle.busy){showTitle.busy=1;setTimeout(()=>showTitle.busy=0,3000);fetchRanks(['single_n','single','double_n','double']);syncPending()}
 }
 function hideTitle(){$('title').classList.add('off');$('sd').classList.add('off')}
 /* SAME DECK 専用メニュー */
@@ -1018,7 +1063,7 @@ function showSame(hi=-1){
   rankCols($('sdRank'),ms,ms.map(m=>STG[MODES[m].no]),sdMode,hi);
   document.querySelectorAll('#sdBtns .mode').forEach(b=>{let i=b.querySelector('i');if(ls.get(SAVE+'_'+b.dataset.m)){if(!i){i=document.createElement('i');i.textContent='CONTINUE';b.appendChild(i)}}else if(i)i.remove()});
   $('title').classList.add('off');$('sd').classList.remove('off');fitScreen($('sd'));
-  if(RANK_API&&!showSame.busy){showSame.busy=1;setTimeout(()=>showSame.busy=0,3000);fetchRanks(ms)}
+  if(RANK_API&&!showSame.busy){showSame.busy=1;setTimeout(()=>showSame.busy=0,3000);fetchRanks(ms);syncPending()}
 }
 $('tSame').onclick=()=>{sdMode=MODES[lastMode].sd?lastMode:'fixed';rkMode=sdMode;showSame()};
 $('sdBack').onclick=()=>{rkMode='single';showTitle()};
@@ -1244,6 +1289,9 @@ resize();ptRender();pcZoom();resize();
 {const o=ls.get(SAVE);if(o){try{const m=JSON.parse(o).mode||'single';if(MODES[m]&&!ls.get(SAVE+'_'+m))ls.set(SAVE+'_'+m,o)}catch(e){}ls.del(SAVE)}}
 showTitle();setMute(muted);
 requestAnimationFrame(frame);
+syncAll();
+// オフラインでも開けるように（https か localhost のときだけ使える）
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
 </body>
