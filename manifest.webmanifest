@@ -1,0 +1,11 @@
+{
+  "name": "Chain Poker",
+  "short_name": "Chain Poker",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ],
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#4a0d13",
+  "theme_color": "#4a0d13"
+}

@@ -12,6 +12,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Chain Poker</title>
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Chain Poker">
 <meta name="author" content="daisuqe">
@@ -1290,8 +1292,8 @@ resize();ptRender();pcZoom();resize();
 showTitle();setMute(muted);
 requestAnimationFrame(frame);
 syncAll();
-// オフラインでも開けるように（https か localhost のときだけ使える）
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// オフラインでも開けるように（http / https のときだけ。http は localhost 以外ではブラウザが断るが、止まりはしない）
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});   // ファイルを直接開いたときは使わない
 })();
 </script>
 </body>

@@ -1,0 +1,9 @@
+# 作業用（アップしない）
+_work/
+
+# OS・エディタのゴミ
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/
