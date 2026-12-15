@@ -168,6 +168,10 @@ table.hands tr.hd td{font-size:13px;color:var(--dim)}
 #box.lic pre{white-space:pre-wrap;word-break:break-word;font:13px/1.7 system-ui,"Hiragino Sans","Yu Gothic UI","Malgun Gothic",sans-serif;color:var(--text);margin:0 0 12px}
 #box.help,#box .jp{font-family:system-ui,"Malgun Gothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 #box.help .hhead{position:sticky;top:-18px;z-index:1;background:var(--panel);margin:-18px -18px 6px;padding:14px 12px 10px 18px;justify-content:space-between}
+#box.help .offRow{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-weight:700}
+.swt{position:relative;flex:none;width:52px;height:30px;padding:0;border:none;border-radius:15px;background:#5a4a48;cursor:pointer;transition:background .2s}   /* スライドスイッチ：オンで緑 */
+.swt i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .2s}
+.swt.on{background:#2fb34a}.swt.on i{left:25px}
 #box.help table.hands{font-family:Mont,system-ui,sans-serif;font-weight:700}
 .xbtn{width:44px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-family:MontX,Mont,sans-serif;font-weight:500;font-size:30px;line-height:1;color:var(--dim)}
 #box .jp{font-size:16px;line-height:1.8;margin:4px 0 12px;text-align:center}
@@ -852,6 +856,7 @@ ja:{help:'遊び方',close:'閉じる',
   end2:'5枚つなげる道がなくなると<b>終わり</b>です。山札をすべて使い切ると <b>ALL CLEAR</b> で <b>+{B}</b>。終わりが近づいたら、最後まで使い切れる順番を考えましょう。',
   hands:'■ 役と得点',
   rec:'■ 記録',recT:'毎回自動で保存されます。右上の <b>×</b> から <b>BACK TO TITLE</b> でタイトルに戻っても、同じボタン（<b>CONTINUE</b> と出ます）で続きから遊べます。途中のゲームは種類・ステージごとに別々に残ります。',
+  offT:'・下のオフラインモードスイッチをオンにすると電波の届かない場所でも遊べます',offSw:'オフラインモード',
   online:'■ オンラインランキング',onlineT:'ゲームが終わったら、名前（どの言語でも4文字まで）を入れて、みんなのランキングに登録できます。名前はあとから変えられません。登録したあとは、スコアが自動で送られます。ランキングには名前ごとにいちばん良いスコアだけが出ます。別の端末でも同じ名前を入れれば、同じ名前でランキングに載ります。',
   entry:'ランキングに登録',nameTitle:'NAME ENTRY',nameHint:'名前を入れてください（どの言語でも4文字まで）',
   conf1:'でランキングに登録します。',conf2:'（登録した名前は以後変更できません）',conf3:'よろしいですか？',dup1:'さんは既に登録されています。',dup2:'ご本人でない場合は別の名前をつけてください。',dupUse:'この名前で登録',dupBack:'別の名前にする',
@@ -873,6 +878,7 @@ en:{help:'HOW TO PLAY',close:'Close',
   end2:'The game <b>ends</b> when no 5 cards can be connected. Use up the whole deck for <b>ALL CLEAR</b> and <b>+{B}</b>. Near the end, plan an order that lets you use every card.',
   hands:'■ HANDS AND POINTS',
   rec:'■ SAVING',recT:'Your game is saved automatically. Even if you go back with <b>×</b> → <b>BACK TO TITLE</b>, the same button (now showing <b>CONTINUE</b>) picks up where you left off. Each game type and stage keeps its own game in progress.',
+  offT:'・Turn on the Offline mode switch below to play even where there is no signal.',offSw:'Offline mode',
   online:'■ ONLINE RANKING',onlineT:'When a game ends, you can enter a name (up to 4 characters, any language) to join the online ranking. The name cannot be changed later. After that, your scores are sent automatically. Only each name’s best score is shown in each ranking. Enter the same name on another device to play under the same name.',
   entry:'ENTER RANKING',nameTitle:'NAME ENTRY',nameHint:'Enter your name (up to 4 characters, any language)',
   conf1:'will be registered in the ranking.',conf2:'(The name cannot be changed later.)',conf3:'Is this OK?',dup1:'is already registered.',dup2:'If this is not you, please choose a different name.',dupUse:'USE THIS NAME',dupBack:'CHOOSE ANOTHER',
@@ -894,6 +900,7 @@ ko:{help:'게임 방법',close:'닫기',
   end2:'5장을 연결할 수 있는 길이 없으면 <b>끝</b>입니다. 덱을 모두 다 쓰면 <b>ALL CLEAR</b>로 <b>+{B}</b>. 끝이 가까워지면 마지막까지 다 쓸 수 있는 순서를 생각해 보세요.',
   hands:'■ 족보와 점수',
   rec:'■ 기록',recT:'매번 자동으로 저장됩니다. 오른쪽 위의 <b>×</b>에서 <b>BACK TO TITLE</b>로 타이틀로 돌아가도, 같은 버튼(<b>CONTINUE</b>로 표시)으로 이어서 할 수 있습니다. 진행 중인 게임은 종류·스테이지별로 따로 남습니다.',
+  offT:'・아래의 오프라인 모드 스위치를 켜면 전파가 닿지 않는 곳에서도 플레이할 수 있습니다',offSw:'오프라인 모드',
   online:'■ 온라인 랭킹',onlineT:'게임이 끝나면 이름(어느 언어든 4글자까지)을 입력해 모두의 랭킹에 등록할 수 있습니다. 이름은 나중에 바꿀 수 없습니다. 등록한 뒤에는 점수가 자동으로 전송됩니다. 랭킹에는 이름마다 가장 좋은 점수 하나만 나옵니다. 다른 기기에서도 같은 이름을 입력하면 같은 이름으로 랭킹에 올라갑니다.',
   entry:'랭킹에 등록',nameTitle:'NAME ENTRY',nameHint:'이름을 입력하세요 (어느 언어든 4글자까지)',
   conf1:'(으)로 랭킹에 등록합니다.',conf2:'(등록한 이름은 이후 변경할 수 없습니다)',conf3:'괜찮습니까?',dup1:'님은 이미 등록되어 있습니다.',dup2:'본인이 아닌 경우 다른 이름을 정해 주세요.',dupUse:'이 이름으로 등록',dupBack:'다른 이름으로',
@@ -911,9 +918,19 @@ ${H('joker')}${R(tx('jokerT'))}
 ${H('end')}${R(tx('end1'))}${R(tx('end2'))}
 ${H('hands')}${handsTable(false)}
 ${H('rec')}${R(tx('recT'))}
-${RANK_API?H('online')+R(tx('onlineT')):''}`,'help');
+${RANK_API?H('online')+R(tx('onlineT')):''}
+${R(tx('offT'))}<div class="offRow"><span>${tx('offSw')}：</span><button type="button" class="swt${offlineOn()?' on':''}" id="offSw" role="switch" aria-checked="${offlineOn()}" aria-label="${tx('offSw')}"><i></i></button></div>`,'help');
   $('cl').onclick=closeModal;
+  $('offSw').onclick=()=>{const on=!offlineOn();ls.set(OFF_KEY,on?'1':'0');const b=$('offSw');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);SE.click();applyOffline()};
 }
+/* オフラインモード（ヘルプの一番下のスイッチ。初めはオフ）：オンのときだけ Service Worker を使い、オフにしたら外して保存したファイルも消す */
+const OFF_KEY='chainpoker_offline';
+const offlineOn=()=>ls.get(OFF_KEY)==='1';
+function applyOffline(){
+  if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;   // ファイルを直接開いたときは使わない
+  if(offlineOn()){navigator.serviceWorker.register('sw.js').catch(()=>{});return}
+  navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+  if(window.caches)caches.keys().then(ks=>ks.filter(k=>k.startsWith('chainpoker-')).forEach(k=>caches.delete(k))).catch(()=>{})}
 /* 右上の × ：メニュー */
 const RETRY_WAIT=10000;   // RETRY が押せるまで（ミリ秒）
 const RETRY_HANDS=3;     // この数だけ役を作っていれば、10秒待たずに押せる
@@ -1293,7 +1310,7 @@ showTitle();setMute(muted);
 requestAnimationFrame(frame);
 syncAll();
 // オフラインでも開けるように（http / https のときだけ。http は localhost 以外ではブラウザが断るが、止まりはしない）
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});   // ファイルを直接開いたときは使わない
+applyOffline();
 })();
 </script>
 </body>
